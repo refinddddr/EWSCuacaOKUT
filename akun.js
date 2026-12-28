@@ -104,6 +104,7 @@ function bindAkunEvents_() {
         busyMessage: 'Menyimpan profil...'
       });
       window.AppState.user = res.user;
+      if (typeof saveUserToLocal === 'function') saveUserToLocal(res.user);
       updateTopbarUser();
       renderAkunFormValues();
       showToast('Profil berhasil diperbarui.', 'success');
@@ -139,6 +140,7 @@ function bindAkunEvents_() {
         window.AppState.user.has_ttd = true;
         window.AppState.user.ttd_base64 = res.ttd_base64;
         window.AppState.user.updated_at = res.updated_at;
+        if (typeof saveUserToLocal === 'function') saveUserToLocal(window.AppState.user);
         renderAkunFormValues();
         showToast('Tanda tangan PNG berhasil diunggah.', 'success');
       } catch (err) {
@@ -159,6 +161,7 @@ function bindAkunEvents_() {
       window.AppState.user.has_ttd = false;
       window.AppState.user.ttd_base64 = '';
       window.AppState.user.updated_at = res.updated_at;
+      if (typeof saveUserToLocal === 'function') saveUserToLocal(window.AppState.user);
       renderAkunFormValues();
       showToast('File TTD berhasil dihapus.', 'info');
     } catch (err) {

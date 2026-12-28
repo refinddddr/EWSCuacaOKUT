@@ -1,5 +1,8 @@
 const API_BASE_URL = 'https://script.google.com/macros/s/AKfycbx4ySx1aNHhMx05lqgKksrVucBcsLxWgWwU1CsMv284wO_AZI6t27aVuuK1O49Ri1dt/exec';
 const STORAGE_KEY_UID = 'sicuaca_okut_uid';
+const STORAGE_KEY_DATA = 'sicuaca_okut_data_v2';
+const STORAGE_KEY_USER = 'sicuaca_okut_user_v2';
+const LOCAL_CACHE_MAX_AGE_MS = 15 * 60 * 1000;
 
 window.AppState = {
   apiUrl: API_BASE_URL,
@@ -9,10 +12,17 @@ window.AppState = {
   tabelLoaded: false,
   laporanLoaded: false,
   akunLoaded: false,
-  dashboardData: null,
   wilayahList: [],
   kecamatanList: [],
+  kecMap: {},
+  coordMap: {},
+  kecDesaMap: {},
   tanggalList: [],
+  allWeatherRows: [],
+  lastUpdated: '',
+  dataReady: false,
+  dataLoading: false,
+  bootstrapPromise: null,
   selectedMap: new Map()
 };
 
@@ -33,12 +43,47 @@ function getRowKey(r) {
   ].join('|');
 }
 
+function getAdm3Code(kodeAdm4) {
+  const parts = String(kodeAdm4 || '').trim().split('.');
+  if (parts.length >= 3) {
+    return parts[0] + '.' + parts[1] + '.' + parts[2];
+  }
+  return '';
+}
+
+function isNumericCode(val) {
+  const s = String(val == null ? '' : val).trim();
+  return s !== '' && /^\d+(\.\d+)*$/.test(s);
+}
+
+function resolveKecName(rawKec, kodeAdm4) {
+  const s = String(rawKec == null ? '' : rawKec).trim();
+  const map = window.AppState.kecMap || {};
+  if (s && !isNumericCode(s)) return s;
+  if (s && map[s]) return map[s];
+  const adm3 = getAdm3Code(kodeAdm4);
+  if (adm3 && map[adm3]) return map[adm3];
+  return s;
+}
+
 function setBusy(isBusy, message) {
   const overlay = document.getElementById('loading-overlay');
   const textEl = document.getElementById('loading-text');
   if (!overlay) return;
   if (message && textEl) textEl.textContent = message;
   overlay.classList.toggle('d-none', !isBusy);
+}
+
+function setSyncPill(isVisible, text) {
+  const pill = document.getElementById('topbar-sync-pill');
+  if (!pill) return;
+  if (!isVisible) {
+    pill.classList.add('d-none');
+    return;
+  }
+  const span = pill.querySelector('span:last-child');
+  if (span && text) span.textContent = text;
+  pill.classList.remove('d-none');
 }
 
 function showToast(message, type) {
@@ -100,6 +145,271 @@ async function apiRequest(action, payload, options) {
       setBusy(false);
     }
   }
+}
+
+function hydrateBootstrapBundle(bundle) {
+  const kecMap = Object.assign({}, bundle.kec_map || {});
+  const wilayahListRaw = Array.isArray(bundle.wilayah_list) ? bundle.wilayah_list : [];
+
+  wilayahListRaw.forEach(function (w) {
+    const adm3 = getAdm3Code(w.kode_adm4);
+    const kName = String(w.kecamatan || '').trim();
+    if (kName && !isNumericCode(kName)) {
+      if (w.kecamatan_code) kecMap[String(w.kecamatan_code).trim()] = kName;
+      if (adm3) kecMap[adm3] = kName;
+    }
+  });
+  window.AppState.kecMap = kecMap;
+
+  const coordMap = {};
+  const kecDesaSets = {};
+  const kecNameSet = {};
+  const wilayahList = wilayahListRaw.map(function (w) {
+    const kName = resolveKecName(w.kecamatan || w.kecamatan_code, w.kode_adm4);
+    const desaName = String(w.desa_kelurahan || '').trim();
+    coordMap[w.kode_adm4] = { lat: w.lat, lng: w.lng };
+    if (kName) {
+      kecNameSet[kName] = true;
+      if (!kecDesaSets[kName]) kecDesaSets[kName] = {};
+      if (desaName) kecDesaSets[kName][desaName] = true;
+    }
+    return {
+      kode_adm4: String(w.kode_adm4 || '').trim(),
+      kecamatan_code: String(w.kecamatan_code || getAdm3Code(w.kode_adm4)).trim(),
+      kecamatan: kName,
+      desa_kelurahan: desaName,
+      lat: w.lat,
+      lng: w.lng
+    };
+  });
+
+  const compact = Array.isArray(bundle.rows_compact) ? bundle.rows_compact : [];
+  const tanggalSet = {};
+  const rows = new Array(compact.length);
+  for (let i = 0; i < compact.length; i++) {
+    const a = compact[i];
+    const kodeAdm4 = String(a[3] || '').trim();
+    const kName = resolveKecName(a[4], kodeAdm4);
+    const desaName = String(a[5] || '').trim();
+    const tgl = String(a[0] || '').trim();
+    const coord = coordMap[kodeAdm4] || { lat: null, lng: null };
+    if (tgl) tanggalSet[tgl] = true;
+    if (kName) {
+      kecNameSet[kName] = true;
+      if (!kecDesaSets[kName]) kecDesaSets[kName] = {};
+      if (desaName) kecDesaSets[kName][desaName] = true;
+    }
+    rows[i] = {
+      tanggal: tgl,
+      jam_bmkg: String(a[1] || '').trim(),
+      slot_waktu: String(a[2] || '').trim(),
+      kode_adm4: kodeAdm4,
+      kecamatan: kName,
+      desa_kelurahan: desaName,
+      cuaca_kode: String(a[6] || '').trim(),
+      cuaca_nama: String(a[7] || '').trim(),
+      status_cuaca: String(a[8] || '').trim(),
+      durasi_hujan_jam: Number(a[9]) || 0,
+      rentang_hujan: String(a[10] || '-').trim(),
+      suhu_c: Number(a[11]) || 0,
+      rh_persen: Number(a[12]) || 0,
+      angin_kmj: Number(a[13]) || 0,
+      angin_arah: String(a[14] || '').trim(),
+      updated_at: String(a[15] || '').trim(),
+      lat: coord.lat,
+      lng: coord.lng
+    };
+  }
+
+  const kecDesaMap = {};
+  Object.keys(kecDesaSets).forEach(function (k) {
+    kecDesaMap[k] = Object.keys(kecDesaSets[k]).sort();
+  });
+
+  window.AppState.wilayahList = wilayahList;
+  window.AppState.coordMap = coordMap;
+  window.AppState.kecDesaMap = kecDesaMap;
+  window.AppState.kecamatanList = Object.keys(kecNameSet).sort();
+  window.AppState.tanggalList = (Array.isArray(bundle.tanggal_list) && bundle.tanggal_list.length > 0)
+    ? bundle.tanggal_list.slice().sort()
+    : Object.keys(tanggalSet).sort();
+  window.AppState.allWeatherRows = rows;
+  window.AppState.lastUpdated = bundle.last_updated || '';
+  window.AppState.dataReady = true;
+
+  updateTopbarTimestamp(window.AppState.lastUpdated);
+}
+
+function saveBootstrapToLocal(bundle) {
+  try {
+    const payload = {
+      cached_at: Date.now(),
+      wilayah_list: bundle.wilayah_list || [],
+      kecamatan_list: bundle.kecamatan_list || [],
+      kec_map: bundle.kec_map || {},
+      tanggal_list: bundle.tanggal_list || [],
+      rows_compact: bundle.rows_compact || [],
+      last_updated: bundle.last_updated || ''
+    };
+    localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+  } catch (err) {
+    return;
+  }
+}
+
+function loadBootstrapFromLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DATA);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.rows_compact)) return null;
+    return parsed;
+  } catch (err) {
+    return null;
+  }
+}
+
+function saveUserToLocal(user) {
+  try {
+    const copy = Object.assign({}, user);
+    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(copy));
+  } catch (err) {
+    return;
+  }
+}
+
+function loadUserFromLocal(expectedUid) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_USER);
+    if (!raw) return null;
+    const u = JSON.parse(raw);
+    if (!u || u.user_id_4digit !== expectedUid) return null;
+    return u;
+  } catch (err) {
+    return null;
+  }
+}
+
+function notifyDataUpdated() {
+  if (window.AppState.dashboardLoaded && typeof renderDashboardFromCache === 'function') {
+    renderDashboardFromCache();
+  }
+  if (window.AppState.tabelLoaded && typeof renderTabelFromCache === 'function') {
+    renderTabelFromCache(true);
+  }
+  if (window.AppState.laporanLoaded && typeof refreshLaporanSelectionView === 'function') {
+    refreshLaporanSelectionView();
+  }
+}
+
+async function fetchBootstrapData(forceRefresh) {
+  if (window.AppState.bootstrapPromise && !forceRefresh) {
+    return window.AppState.bootstrapPromise;
+  }
+
+  window.AppState.dataLoading = true;
+  setSyncPill(true, 'Memuat data...');
+
+  const promise = apiRequest('get_bootstrap', {}, { skipAuth: false })
+    .then(function (res) {
+      saveBootstrapToLocal(res);
+      hydrateBootstrapBundle(res);
+      notifyDataUpdated();
+      return res;
+    })
+    .catch(function (err) {
+      showToast(err.message, 'error');
+      throw err;
+    })
+    .finally(function () {
+      window.AppState.dataLoading = false;
+      window.AppState.bootstrapPromise = null;
+      setSyncPill(false);
+    });
+
+  window.AppState.bootstrapPromise = promise;
+  return promise;
+}
+
+function filterLocalRows(filters) {
+  const f = filters || {};
+  const tanggal = String(f.tanggal || '').trim();
+  const kecamatan = String(f.kecamatan || '').trim().toLowerCase();
+  const desa = String(f.desa_kelurahan || '').trim().toLowerCase();
+  const slot = String(f.slot_waktu || '').trim().toLowerCase();
+  const status = String(f.status_cuaca || '').trim().toLowerCase();
+  const durasiFilter = String(f.durasi_filter || 'all').trim().toLowerCase();
+  const search = String(f.search || '').trim().toLowerCase();
+
+  const src = window.AppState.allWeatherRows || [];
+  const out = [];
+  for (let i = 0; i < src.length; i++) {
+    const r = src[i];
+    if (tanggal && tanggal !== 'all' && r.tanggal !== tanggal) continue;
+    if (kecamatan && kecamatan !== 'all' && r.kecamatan.toLowerCase() !== kecamatan) continue;
+    if (desa && desa !== 'all' && r.desa_kelurahan.toLowerCase() !== desa) continue;
+    if (slot && slot !== 'all' && r.slot_waktu.toLowerCase() !== slot) continue;
+    if (status && status !== 'all') {
+      if (status === 'waspada_siaga') {
+        if (r.status_cuaca === 'Normal') continue;
+      } else if (r.status_cuaca.toLowerCase() !== status) {
+        continue;
+      }
+    }
+    if (durasiFilter && durasiFilter !== 'all') {
+      const d = r.durasi_hujan_jam;
+      if (durasiFilter === '1-2' && !(d >= 1 && d <= 2)) continue;
+      if (durasiFilter === '3-5' && !(d >= 3 && d <= 5)) continue;
+      if (durasiFilter === '6+' && !(d >= 6)) continue;
+    }
+    if (search) {
+      const hay = (r.desa_kelurahan + ' ' + r.kecamatan + ' ' + r.kode_adm4).toLowerCase();
+      if (hay.indexOf(search) === -1) continue;
+    }
+    out.push(r);
+  }
+  return out;
+}
+
+function summarizeLocalRows(rows) {
+  let normal = 0;
+  let waspada = 0;
+  let siaga = 0;
+  const kecSet = {};
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (r.status_cuaca === 'Siaga/Ekstrem') siaga++;
+    else if (r.status_cuaca === 'Waspada Hujan') waspada++;
+    else normal++;
+    if (r.kecamatan) kecSet[r.kecamatan] = true;
+  }
+  return {
+    total: rows.length,
+    normal: normal,
+    waspada: waspada,
+    siaga: siaga,
+    kec_count: Object.keys(kecSet).length
+  };
+}
+
+function getDesaOptionsForKec(kecamatan) {
+  const map = window.AppState.kecDesaMap || {};
+  if (kecamatan && kecamatan !== 'all') {
+    return map[kecamatan] ? map[kecamatan].slice() : [];
+  }
+  const seen = {};
+  Object.keys(map).forEach(function (k) {
+    map[k].forEach(function (d) { seen[d] = true; });
+  });
+  return Object.keys(seen).sort();
+}
+
+function getTodayIsoWib() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
 }
 
 function getNamaHari(dateObj) {
@@ -221,8 +531,7 @@ function updateSelectionBadges() {
 
 function switchTab(tabName) {
   window.AppState.activeTab = tabName;
-  const panes = document.querySelectorAll('.app-tab-pane');
-  panes.forEach(function (p) {
+  document.querySelectorAll('.app-tab-pane').forEach(function (p) {
     p.classList.toggle('d-none', p.id !== 'tab-' + tabName);
   });
   document.querySelectorAll('.nav-pill-btn, .mobile-nav-item').forEach(function (btn) {
@@ -233,11 +542,13 @@ function switchTab(tabName) {
     if (!window.AppState.dashboardLoaded && typeof initDashboardModule === 'function') {
       initDashboardModule();
     } else if (typeof refreshDashboardMapSize === 'function') {
-      setTimeout(refreshDashboardMapSize, 120);
+      setTimeout(refreshDashboardMapSize, 100);
     }
   } else if (tabName === 'tabel') {
     if (!window.AppState.tabelLoaded && typeof initTabelModule === 'function') {
       initTabelModule();
+    } else if (typeof renderTabelFromCache === 'function') {
+      renderTabelFromCache(false);
     }
   } else if (tabName === 'laporan') {
     if (!window.AppState.laporanLoaded && typeof initLaporanModule === 'function') {
@@ -254,9 +565,11 @@ function switchTab(tabName) {
   }
 }
 
-function enterApp(user) {
+function enterApp(user, options) {
+  const opts = options || {};
   window.AppState.user = user;
   localStorage.setItem(STORAGE_KEY_UID, user.user_id_4digit);
+  saveUserToLocal(user);
   updateTopbarUser();
   document.getElementById('view-login').classList.add('d-none');
   document.getElementById('view-app').classList.remove('d-none');
@@ -265,11 +578,23 @@ function enterApp(user) {
   window.AppState.laporanLoaded = false;
   window.AppState.akunLoaded = false;
   updateSelectionBadges();
+
+  const cached = loadBootstrapFromLocal();
+  if (cached && cached.rows_compact && cached.rows_compact.length > 0) {
+    hydrateBootstrapBundle(cached);
+  }
+
   switchTab('dashboard');
+
+  const cacheStale = !cached || (Date.now() - (cached.cached_at || 0) > LOCAL_CACHE_MAX_AGE_MS);
+  if (!opts.skipBootstrap && (opts.forceBootstrap || cacheStale || !window.AppState.dataReady)) {
+    fetchBootstrapData(true).catch(function () { return; });
+  }
 }
 
 function logout() {
   localStorage.removeItem(STORAGE_KEY_UID);
+  localStorage.removeItem(STORAGE_KEY_USER);
   window.AppState.user = null;
   window.AppState.selectedMap.clear();
   window.AppState.dashboardLoaded = false;
@@ -286,6 +611,7 @@ function logout() {
 async function syncBmkgNow() {
   const btn = document.getElementById('btn-sync-bmkg');
   if (btn) btn.disabled = true;
+  setSyncPill(true, 'Sinkron BMKG...');
   try {
     const res = await apiRequest('sync_cache', {}, {
       busy: true,
@@ -299,15 +625,11 @@ async function syncBmkgNow() {
     } else {
       showToast('Sinkronisasi BMKG selesai (' + (st.last_row_count || 0) + ' baris data).', 'success');
     }
-    if (typeof loadDashboardData === 'function' && window.AppState.dashboardLoaded) {
-      await loadDashboardData();
-    }
-    if (typeof loadTabelData === 'function' && window.AppState.tabelLoaded) {
-      await loadTabelData(1);
-    }
+    await fetchBootstrapData(true);
   } catch (err) {
     showToast(err.message, 'error');
   } finally {
+    setSyncPill(false);
     if (btn) btn.disabled = false;
   }
 }
@@ -322,18 +644,35 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   const savedUid = localStorage.getItem(STORAGE_KEY_UID);
   if (savedUid && /^\d{4}$/.test(savedUid)) {
+    const localUser = loadUserFromLocal(savedUid);
+    if (localUser) {
+      enterApp(localUser, { forceBootstrap: false });
+      apiRequest('login', { user_id_4digit: savedUid }, { skipAuth: true })
+        .then(function (res) {
+          if (res.user) {
+            window.AppState.user = res.user;
+            saveUserToLocal(res.user);
+            updateTopbarUser();
+            if (window.AppState.akunLoaded && typeof renderAkunFormValues === 'function') {
+              renderAkunFormValues();
+            }
+          }
+        })
+        .catch(function () { return; });
+      return;
+    }
+
+    setSyncPill(true, 'Memulihkan sesi...');
     try {
-      const res = await apiRequest('login', { user_id_4digit: savedUid }, {
-        skipAuth: true,
-        busy: true,
-        busyMessage: 'Memulihkan sesi...'
-      });
+      const res = await apiRequest('login', { user_id_4digit: savedUid }, { skipAuth: true });
       if (res.user) {
-        enterApp(res.user);
+        enterApp(res.user, { forceBootstrap: true });
         return;
       }
     } catch (err) {
       localStorage.removeItem(STORAGE_KEY_UID);
+    } finally {
+      setSyncPill(false);
     }
   }
   document.getElementById('view-login').classList.remove('d-none');

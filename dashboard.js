@@ -10,7 +10,8 @@ const DashboardState = {
     durasi_filter: 'all'
   },
   activeHourlyDesa: '',
-  rows: []
+  rows: [],
+  visibleVillageMarkers: []
 };
 
 function initDashboardModule() {
@@ -51,13 +52,13 @@ function initDashboardModule() {
         '<div class="fw-bold small text-uppercase text-secondary"><i class="bi bi-funnel me-1"></i>Filter Berlapis</div>' +
         '<div class="d-flex gap-2">' +
           '<button id="dash-btn-reset" type="button" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>' +
-          '<button id="dash-btn-refresh" type="button" class="btn btn-sm btn-primary rounded-pill"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang</button>' +
+          '<button id="dash-btn-refresh" type="button" class="btn btn-sm btn-primary rounded-pill"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang Server</button>' +
         '</div>' +
       '</div>' +
       '<div class="row g-2">' +
         '<div class="col-12 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Kecamatan</label>' +
-          '<select id="dash-filter-kec" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan (20)</option></select>' +
+          '<select id="dash-filter-kec" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
         '</div>' +
         '<div class="col-12 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Desa / Kelurahan</label>' +
@@ -94,23 +95,6 @@ function initDashboardModule() {
       '</div>' +
     '</div>' +
 
-    '<div class="row g-3 mb-3">' +
-      '<div class="col-12">' +
-        '<div class="panel-card p-3">' +
-          '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
-            '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Peringatan Dini Cuaca OKU Timur</div>' +
-            '<div class="d-flex flex-wrap align-items-center gap-2 small">' +
-              '<span class="badge-status badge-normal"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Normal</span>' +
-              '<span class="badge-status badge-waspada"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Waspada Hujan</span>' +
-              '<span class="badge-status badge-siaga"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Siaga/Ekstrem</span>' +
-            '</div>' +
-          '</div>' +
-          '<div id="dashboard-map"></div>' +
-          '<div id="dash-map-info" class="small text-muted mt-2">Menampilkan marker sesuai filter aktif.</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>' +
-
     '<div class="panel-card p-3 mb-3">' +
       '<div class="d-flex align-items-center justify-content-between mb-2">' +
         '<div class="fw-bold"><i class="bi bi-calendar3 text-primary me-1"></i>Prakiraan Harian</div>' +
@@ -119,7 +103,7 @@ function initDashboardModule() {
       '<div id="dash-day-strip" class="h-scroll"></div>' +
     '</div>' +
 
-    '<div class="panel-card p-3">' +
+    '<div class="panel-card p-3 mb-3">' +
       '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
         '<div>' +
           '<div class="fw-bold"><i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)</div>' +
@@ -128,11 +112,27 @@ function initDashboardModule() {
         '<span class="badge rounded-pill bg-light text-secondary border small">Highlight otomatis Waspada &amp; Ekstrem</span>' +
       '</div>' +
       '<div id="dash-hourly-strip" class="h-scroll"></div>' +
+    '</div>' +
+
+    '<div class="panel-card p-3">' +
+      '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
+        '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Peringatan Dini Cuaca OKU Timur</div>' +
+        '<div class="d-flex flex-wrap align-items-center gap-2 small">' +
+          '<span class="badge-status badge-normal"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Normal</span>' +
+          '<span class="badge-status badge-waspada"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Waspada Hujan</span>' +
+          '<span class="badge-status badge-siaga"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Siaga/Ekstrem</span>' +
+          '<button id="dash-btn-download-map" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">' +
+            '<i class="bi bi-download me-1"></i>Unduh Peta' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="dashboard-map"></div>' +
+      '<div id="dash-map-info" class="small text-muted mt-2">Menampilkan marker sesuai filter aktif.</div>' +
     '</div>';
 
   initDashboardMap_();
   bindDashboardEvents_();
-  loadDashboardData();
+  renderDashboardFromCache();
 }
 
 function initDashboardMap_() {
@@ -143,10 +143,10 @@ function initDashboardMap_() {
     zoomControl: true
   }).setView([-4.12, 104.58], 10);
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 18,
-    crossOrigin: true
+    crossOrigin: 'anonymous'
   }).addTo(DashboardState.map);
 
   DashboardState.markersLayer = L.layerGroup().addTo(DashboardState.map);
@@ -170,28 +170,28 @@ function bindDashboardEvents_() {
     DashboardState.filters.desa_kelurahan = 'all';
     DashboardState.activeHourlyDesa = '';
     populateDashboardDesaOptions_();
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
   desaEl.addEventListener('change', function () {
     DashboardState.filters.desa_kelurahan = desaEl.value;
     DashboardState.activeHourlyDesa = desaEl.value === 'all' ? '' : desaEl.value;
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
   slotEl.addEventListener('change', function () {
     DashboardState.filters.slot_waktu = slotEl.value;
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
   statusEl.addEventListener('change', function () {
     DashboardState.filters.status_cuaca = statusEl.value;
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
   durasiEl.addEventListener('change', function () {
     DashboardState.filters.durasi_filter = durasiEl.value;
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
   document.getElementById('dash-btn-reset').addEventListener('click', function () {
@@ -210,10 +210,16 @@ function bindDashboardEvents_() {
     slotEl.value = 'all';
     statusEl.value = 'all';
     durasiEl.value = 'all';
-    loadDashboardData();
+    renderDashboardFromCache();
   });
 
-  document.getElementById('dash-btn-refresh').addEventListener('click', loadDashboardData);
+  document.getElementById('dash-btn-refresh').addEventListener('click', function () {
+    fetchBootstrapData(true).then(function () {
+      showToast('Data berhasil diperbarui dari server.', 'success');
+    }).catch(function () { return; });
+  });
+
+  document.getElementById('dash-btn-download-map').addEventListener('click', downloadDashboardMapPng_);
 }
 
 function populateDashboardKecOptions_() {
@@ -232,57 +238,66 @@ function populateDashboardKecOptions_() {
 function populateDashboardDesaOptions_() {
   const desaEl = document.getElementById('dash-filter-desa');
   if (!desaEl) return;
-  const kecFilter = DashboardState.filters.kecamatan;
-  const allWil = window.AppState.wilayahList || [];
-  const filtered = allWil.filter(function (w) {
-    return kecFilter === 'all' || w.kecamatan === kecFilter;
-  }).sort(function (a, b) {
-    return a.desa_kelurahan.localeCompare(b.desa_kelurahan);
-  });
-  let html = '<option value="all">Semua Desa/Kelurahan (' + filtered.length + ')</option>';
-  const seen = {};
-  for (let i = 0; i < filtered.length; i++) {
-    const nama = filtered[i].desa_kelurahan;
-    if (!nama || seen[nama]) continue;
-    seen[nama] = true;
-    html += '<option value="' + escapeHtml(nama) + '">' + escapeHtml(nama) + '</option>';
+  const desaList = getDesaOptionsForKec(DashboardState.filters.kecamatan);
+  let html = '<option value="all">Semua Desa/Kelurahan (' + desaList.length + ')</option>';
+  for (let i = 0; i < desaList.length; i++) {
+    html += '<option value="' + escapeHtml(desaList[i]) + '">' + escapeHtml(desaList[i]) + '</option>';
   }
   desaEl.innerHTML = html;
-  desaEl.value = DashboardState.filters.desa_kelurahan || 'all';
+  const cur = DashboardState.filters.desa_kelurahan || 'all';
+  desaEl.value = desaList.indexOf(cur) !== -1 ? cur : 'all';
 }
 
-async function loadDashboardData() {
-  try {
-    const res = await apiRequest('get_dashboard', DashboardState.filters, {
-      busy: true,
-      busyMessage: 'Memuat data dashboard cuaca...'
-    });
-    window.AppState.dashboardData = res;
-    window.AppState.wilayahList = res.wilayah_list || [];
-    window.AppState.kecamatanList = res.kecamatan_list || [];
-    window.AppState.tanggalList = res.tanggal_list || [];
-    DashboardState.filters.tanggal = res.active_tanggal || '';
-    DashboardState.rows = res.rows || [];
+function renderDashboardFromCache() {
+  const tanggalList = window.AppState.tanggalList || [];
+  if (!window.AppState.dataReady && window.AppState.dataLoading) {
+    renderDashboardSkeleton_();
+    return;
+  }
 
-    updateTopbarTimestamp(res.last_updated || '');
-    populateDashboardKecOptions_();
-    populateDashboardDesaOptions_();
-    renderDashboardSummary_(res.summary || {});
-    renderDashboardMapMarkers_(DashboardState.rows);
-    renderDashboardDayStrip_(res.tanggal_list || [], res.active_tanggal || '');
-    renderDashboardHourlyStrip_(DashboardState.rows);
-  } catch (err) {
-    showToast(err.message, 'error');
+  const today = getTodayIsoWib();
+  if (!DashboardState.filters.tanggal || (tanggalList.length > 0 && tanggalList.indexOf(DashboardState.filters.tanggal) === -1)) {
+    DashboardState.filters.tanggal = tanggalList.indexOf(today) !== -1 ? today : (tanggalList[0] || '');
+  }
+
+  populateDashboardKecOptions_();
+  populateDashboardDesaOptions_();
+
+  const filtered = filterLocalRows(DashboardState.filters);
+  DashboardState.rows = filtered;
+
+  renderDashboardSummary_(summarizeLocalRows(filtered));
+  renderDashboardDayStrip_(tanggalList, DashboardState.filters.tanggal);
+  renderDashboardHourlyStrip_(filtered);
+  renderDashboardMapMarkers_(filtered);
+}
+
+function renderDashboardSkeleton_() {
+  const dayStrip = document.getElementById('dash-day-strip');
+  const hourStrip = document.getElementById('dash-hourly-strip');
+  if (dayStrip) {
+    dayStrip.innerHTML =
+      '<div class="day-card"><div class="skeleton-bar mb-2" style="width:70%;"></div><div class="skeleton-bar" style="width:50%;"></div></div>' +
+      '<div class="day-card"><div class="skeleton-bar mb-2" style="width:70%;"></div><div class="skeleton-bar" style="width:50%;"></div></div>' +
+      '<div class="day-card"><div class="skeleton-bar mb-2" style="width:70%;"></div><div class="skeleton-bar" style="width:50%;"></div></div>';
+  }
+  if (hourStrip) {
+    let html = '';
+    for (let i = 0; i < 6; i++) {
+      html += '<div class="hour-card"><div class="skeleton-bar mb-2"></div><div class="skeleton-bar mb-2" style="height:28px;"></div><div class="skeleton-bar"></div></div>';
+    }
+    hourStrip.innerHTML = html;
   }
 }
 
 function renderDashboardSummary_(summary) {
-  document.getElementById('dash-stat-total').textContent = String(summary.total || 0);
+  const t = document.getElementById('dash-stat-total');
+  if (!t) return;
+  t.textContent = String(summary.total || 0);
   document.getElementById('dash-stat-normal').textContent = String(summary.normal || 0);
   document.getElementById('dash-stat-waspada').textContent = String(summary.waspada || 0);
   document.getElementById('dash-stat-siaga').textContent = String(summary.siaga || 0);
-  const kecCount = Array.isArray(summary.per_kecamatan) ? summary.per_kecamatan.length : 0;
-  document.getElementById('dash-stat-kec').textContent = kecCount + ' kecamatan';
+  document.getElementById('dash-stat-kec').textContent = (summary.kec_count || 0) + ' kecamatan';
 }
 
 function renderDashboardMapMarkers_(rows) {
@@ -303,8 +318,10 @@ function renderDashboardMapMarkers_(rows) {
 
   const keys = Object.keys(villageMap);
   const bounds = [];
+  const markersArr = [];
   for (let i = 0; i < keys.length; i++) {
     const r = villageMap[keys[i]];
+    markersArr.push(r);
     const color = r.status_cuaca === 'Siaga/Ekstrem'
       ? '#dc2626'
       : (r.status_cuaca === 'Waspada Hujan' ? '#d97706' : '#059669');
@@ -314,7 +331,7 @@ function renderDashboardMapMarkers_(rows) {
       color: '#ffffff',
       weight: 1.5,
       fillColor: color,
-      fillOpacity: 0.9
+      fillOpacity: 0.92
     });
     const popupHtml =
       '<div style="min-width:200px;font-size:0.82rem;">' +
@@ -330,6 +347,7 @@ function renderDashboardMapMarkers_(rows) {
     marker.addTo(DashboardState.markersLayer);
     bounds.push([r.lat, r.lng]);
   }
+  DashboardState.visibleVillageMarkers = markersArr;
 
   const infoEl = document.getElementById('dash-map-info');
   if (bounds.length > 0) {
@@ -338,7 +356,7 @@ function renderDashboardMapMarkers_(rows) {
   } else {
     DashboardState.map.setView([-4.12, 104.58], 10);
     if (infoEl) infoEl.textContent = rows.length === 0
-      ? 'Belum ada data prakiraan cuaca untuk filter ini. Tekan "Sinkron BMKG" jika Cache_Cuaca masih kosong.'
+      ? 'Belum ada data prakiraan cuaca untuk filter ini.'
       : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.';
   }
   setTimeout(refreshDashboardMapSize, 100);
@@ -348,9 +366,7 @@ function focusHourlyDesa(kec, desa) {
   DashboardState.activeHourlyDesa = desa;
   DashboardState.filters.kecamatan = kec;
   DashboardState.filters.desa_kelurahan = desa;
-  populateDashboardKecOptions_();
-  populateDashboardDesaOptions_();
-  loadDashboardData();
+  renderDashboardFromCache();
 }
 
 function renderDashboardDayStrip_(tanggalList, activeTanggal) {
@@ -381,7 +397,7 @@ function renderDashboardDayStrip_(tanggalList, activeTanggal) {
 
 function selectDashboardDate(tgl) {
   DashboardState.filters.tanggal = tgl;
-  loadDashboardData();
+  renderDashboardFromCache();
 }
 
 function renderDashboardHourlyStrip_(rows) {
@@ -440,3 +456,198 @@ function renderDashboardHourlyStrip_(rows) {
   }
   strip.innerHTML = html;
 }
+
+function latLngToWorldPx_(lat, lng, zoom) {
+  const scale = 256 * Math.pow(2, zoom);
+  const sinLat = Math.sin(lat * Math.PI / 180);
+  const x = ((lng + 180) / 360) * scale;
+  const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+  return { x: x, y: y };
+}
+
+function loadCorsImage_(url) {
+  return new Promise(function (resolve) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(function () { resolve(null); }, 4500);
+    img.onload = function () {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = function () {
+      clearTimeout(timer);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
+async function captureDashboardMapDataUrl(options) {
+  const opts = options || {};
+  const map = DashboardState.map;
+  let width = opts.width || 960;
+  let height = opts.height || 520;
+  let zoom = 10;
+  let centerLat = -4.12;
+  let centerLng = 104.58;
+  let markers = Array.isArray(opts.markers) ? opts.markers : DashboardState.visibleVillageMarkers;
+
+  if (map && !opts.overrideMarkersOnly) {
+    const mapSize = map.getSize();
+    if (mapSize && mapSize.x > 40 && mapSize.y > 40) {
+      if (!opts.width) width = mapSize.x;
+      if (!opts.height) height = mapSize.y;
+    }
+    zoom = map.getZoom();
+    const c = map.getCenter();
+    centerLat = c.lat;
+    centerLng = c.lng;
+  } else if (markers && markers.length > 0) {
+    let minLat = markers[0].lat;
+    let maxLat = markers[0].lat;
+    let minLng = markers[0].lng;
+    let maxLng = markers[0].lng;
+    markers.forEach(function (m) {
+      if (m.lat < minLat) minLat = m.lat;
+      if (m.lat > maxLat) maxLat = m.lat;
+      if (m.lng < minLng) minLng = m.lng;
+      if (m.lng > maxLng) maxLng = m.lng;
+    });
+    centerLat = (minLat + maxLat) / 2;
+    centerLng = (minLng + maxLng) / 2;
+    for (let z = 12; z >= 8; z--) {
+      const p1 = latLngToWorldPx_(maxLat, minLng, z);
+      const p2 = latLngToWorldPx_(minLat, maxLng, z);
+      if (Math.abs(p2.x - p1.x) < width * 0.8 && Math.abs(p2.y - p1.y) < height * 0.78) {
+        zoom = z;
+        break;
+      }
+    }
+  }
+
+  const dpr = opts.dpr || 2;
+  const footerH = opts.withFooter ? 52 : 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round((height + footerH) * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(0, 0, width, height);
+
+  const centerWorld = latLngToWorldPx_(centerLat, centerLng, zoom);
+  const topLeftX = centerWorld.x - width / 2;
+  const topLeftY = centerWorld.y - height / 2;
+  const maxTileIdx = Math.pow(2, zoom) - 1;
+
+  const minTx = Math.max(0, Math.floor(topLeftX / 256));
+  const maxTx = Math.min(maxTileIdx, Math.floor((topLeftX + width) / 256));
+  const minTy = Math.max(0, Math.floor(topLeftY / 256));
+  const maxTy = Math.min(maxTileIdx, Math.floor((topLeftY + height) / 256));
+
+  const tilePromises = [];
+  for (let tx = minTx; tx <= maxTx; tx++) {
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      tilePromises.push((function (x, y) {
+        const url = 'https://tile.openstreetmap.org/' + zoom + '/' + x + '/' + y + '.png';
+        return loadCorsImage_(url).then(function (img) {
+          return { x: x, y: y, img: img };
+        });
+      })(tx, ty));
+    }
+  }
+
+  const tiles = await Promise.all(tilePromises);
+  let loadedTiles = 0;
+  tiles.forEach(function (t) {
+    if (!t.img) return;
+    loadedTiles++;
+    const drawX = Math.floor(t.x * 256 - topLeftX);
+    const drawY = Math.floor(t.y * 256 - topLeftY);
+    ctx.drawImage(t.img, drawX, drawY, 256, 256);
+  });
+
+  if (loadedTiles === 0) {
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < width; gx += 64) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, height);
+      ctx.stroke();
+    }
+    for (let gy = 0; gy < height; gy += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(width, gy);
+      ctx.stroke();
+    }
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, width, height);
+  ctx.clip();
+
+  (markers || []).forEach(function (r) {
+    if (r.lat == null || r.lng == null) return;
+    const wp = latLngToWorldPx_(Number(r.lat), Number(r.lng), zoom);
+    const px = wp.x - topLeftX;
+    const py = wp.y - topLeftY;
+    if (px < -20 || px > width + 20 || py < -20 || py > height + 20) return;
+    const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
+    const isWaspada = r.status_cuaca === 'Waspada Hujan';
+    const color = isSiaga ? '#dc2626' : (isWaspada ? '#d97706' : '#059669');
+    const radius = isSiaga ? 9 : (isWaspada ? 7.5 : 6);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.92;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  if (opts.withFooter) {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, height, width, footerH);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
+    const kecTxt = DashboardState.filters.kecamatan === 'all' ? 'Semua Kecamatan' : ('Kec. ' + DashboardState.filters.kecamatan);
+    const tglTxt = DashboardState.filters.tanggal ? formatTanggalIndo(DashboardState.filters.tanggal) : '-';
+    ctx.fillText('SI-CUACA OKUT · ' + kecTxt + ' · ' + tglTxt, 16, height + 22);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Hijau: Normal  |  Kuning: Waspada Hujan  |  Merah: Siaga/Ekstrem  |  Sumber: BMKG & OpenStreetMap', 16, height + 40);
+  }
+
+  return canvas.toDataURL('image/png');
+}
+
+async function downloadDashboardMapPng_() {
+  const btn = document.getElementById('dash-btn-download-map');
+  if (btn) btn.disabled = true;
+  try {
+    setBusy(true, 'Menyiapkan tangkapan peta PNG...');
+    const dataUrl = await captureDashboardMapDataUrl({ withFooter: true, dpr: 2 });
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    const tgl = DashboardState.filters.tanggal || getTodayIsoWib();
+    a.download = 'Peta_Cuaca_OKUT_' + tgl + '.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('Peta berhasil diunduh sebagai PNG.', 'success');
+  } catch (err) {
+    showToast('Gagal menangkap peta: ' + err.message, 'error');
+  } finally {
+    setBusy(false);
+    if (btn) btn.disabled = false;
+  }
+}
+
+window.captureDashboardMapDataUrl = captureDashboardMapDataUrl;
