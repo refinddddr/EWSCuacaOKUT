@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SI-CUACA OKUT — Peringatan Dini Cuaca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" crossorigin="">
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay d-none" aria-live="polite">
+    <div class="loading-card shadow-lg">
+      <div class="spinner-border text-primary" role="status"></div>
+      <div id="loading-text" class="mt-3 fw-semibold small text-dark">Memuat data...</div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 2050;"></div>
+
+  <section id="view-login" class="login-wrapper d-none"></section>
+
+  <div id="view-app" class="d-none">
+    <header class="app-topbar sticky-top">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="d-flex align-items-center justify-content-between gap-2 py-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="brand-mark">
+              <i class="bi bi-cloud-lightning-rain-fill"></i>
+            </div>
+            <div class="lh-sm">
+              <div class="fw-extrabold text-white brand-title">SI-CUACA OKUT</div>
+              <div class="brand-subtitle d-none d-sm-block">Peringatan Dini Cuaca · BPBD OKU Timur</div>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <span id="topbar-updated" class="badge rounded-pill topbar-meta d-none d-lg-inline-flex align-items-center gap-1">
+              <i class="bi bi-clock"></i><span>Belum ada data</span>
+            </span>
+            <button id="btn-sync-bmkg" class="btn btn-sm btn-outline-light rounded-pill d-inline-flex align-items-center gap-1" type="button" title="Sinkronisasi BMKG">
+              <i class="bi bi-arrow-repeat"></i><span class="d-none d-md-inline">Sinkron BMKG</span>
+            </button>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light rounded-pill d-inline-flex align-items-center gap-2 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-person-circle text-primary"></i>
+                <span id="topbar-user-name" class="d-none d-sm-inline text-truncate" style="max-width: 150px;">Pengguna</span>
+                <span id="topbar-user-code" class="badge bg-primary-subtle text-primary">----</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                <li><button class="dropdown-item" type="button" onclick="switchTab('akun')"><i class="bi bi-person-gear me-2"></i>Akun & Identitas</button></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><button class="dropdown-item text-danger" type="button" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <nav class="app-navtabs d-none d-md-flex gap-1 pb-2" aria-label="Navigasi utama">
+          <button type="button" class="nav-pill-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+          </button>
+          <button type="button" class="nav-pill-btn" data-tab="tabel" onclick="switchTab('tabel')">
+            <i class="bi bi-table"></i><span>Tabel Laporan</span>
+            <span id="nav-selected-badge" class="badge rounded-pill bg-warning text-dark d-none">0</span>
+          </button>
+          <button type="button" class="nav-pill-btn" data-tab="laporan" onclick="switchTab('laporan')">
+            <i class="bi bi-file-earmark-text"></i><span>Pembuat Laporan</span>
+          </button>
+          <button type="button" class="nav-pill-btn" data-tab="akun" onclick="switchTab('akun')">
+            <i class="bi bi-person-badge"></i><span>Akun & Identitas</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container-fluid px-3 px-lg-4 py-3 pb-5 mb-4 mb-md-0">
+      <section id="tab-dashboard" class="app-tab-pane"></section>
+      <section id="tab-tabel" class="app-tab-pane d-none"></section>
+      <section id="tab-laporan" class="app-tab-pane d-none"></section>
+      <section id="tab-akun" class="app-tab-pane d-none"></section>
+    </main>
+
+    <nav class="mobile-bottom-nav d-md-none" aria-label="Navigasi mobile">
+      <button type="button" class="mobile-nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
+        <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-tab="tabel" onclick="switchTab('tabel')">
+        <i class="bi bi-table"></i><span>Tabel</span>
+        <span id="mobile-selected-badge" class="mobile-badge d-none">0</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-tab="laporan" onclick="switchTab('laporan')">
+        <i class="bi bi-file-earmark-text"></i><span>Laporan</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-tab="akun" onclick="switchTab('akun')">
+        <i class="bi bi-person-badge"></i><span>Akun</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="app.js"></script>
+  <script src="login.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="tabel.js"></script>
+  <script src="laporan.js"></script>
+  <script src="akun.js"></script>
+</body>
+</html>
