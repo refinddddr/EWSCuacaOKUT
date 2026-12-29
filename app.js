@@ -1035,20 +1035,30 @@ function switchTab(tabName) {
   }
 
   initInteractiveEffects(document.getElementById('tab-' + tabName));
-  syncHeaderHeightVar();
+  syncHeaderOffset();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function syncHeaderHeightVar() {
+let headerResizeObserver_ = null;
+function syncHeaderOffset() {
   const header = document.querySelector('.app-topbar');
   if (!header) return;
-  const h = Math.ceil(header.getBoundingClientRect().height || header.offsetHeight || 0);
+  const h = header.getBoundingClientRect().height;
   if (h > 0) {
-    document.documentElement.style.setProperty('--header-height', h + 'px');
+    document.documentElement.style.setProperty('--header-height', Math.ceil(h) + 'px');
+  }
+  if (!headerResizeObserver_ && typeof ResizeObserver !== 'undefined') {
+    headerResizeObserver_ = new ResizeObserver(function () {
+      const nextH = header.getBoundingClientRect().height;
+      if (nextH > 0) {
+        document.documentElement.style.setProperty('--header-height', Math.ceil(nextH) + 'px');
+      }
+    });
+    headerResizeObserver_.observe(header);
   }
 }
 
-window.syncHeaderHeightVar = syncHeaderHeightVar;
+window.syncHeaderOffset = syncHeaderOffset;
 
 function enterApp(user, options) {
   const opts = options || {};
@@ -1058,8 +1068,9 @@ function enterApp(user, options) {
   updateTopbarUser();
   document.getElementById('view-login').classList.add('d-none');
   document.getElementById('view-app').classList.remove('d-none');
-  requestAnimationFrame(syncHeaderHeightVar);
-  setTimeout(syncHeaderHeightVar, 120);
+  syncHeaderOffset();
+  requestAnimationFrame(syncHeaderOffset);
+  setTimeout(syncHeaderOffset, 120);
   window.AppState.dashboardLoaded = false;
   window.AppState.tabelLoaded = false;
   window.AppState.laporanLoaded = false;
@@ -1130,8 +1141,9 @@ async function syncBmkgNow() {
 document.addEventListener('DOMContentLoaded', async function () {
   applyTheme(getSavedTheme());
   initInteractiveEffects(document);
-  syncHeaderHeightVar();
-  window.addEventListener('resize', syncHeaderHeightVar, { passive: true });
+  syncHeaderOffset();
+  window.addEventListener('load', syncHeaderOffset, { passive: true });
+  window.addEventListener('resize', syncHeaderOffset, { passive: true });
   const themeBtn = document.getElementById('btn-theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 

@@ -214,8 +214,14 @@ body {
 .app-main-content {
   max-width: 100%;
   overflow-x: clip;
-  padding-top: calc(var(--header-height, 128px) + 16px);
+  padding-top: calc(var(--header-height, 136px) + 20px) !important;
   padding-bottom: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .app-main-content {
+    padding-top: calc(var(--header-height, 136px) + 20px) !important;
+  }
 }
 
 .loading-overlay {
@@ -2001,8 +2007,8 @@ small {
   }
 
   .app-main-content {
-    padding-top: calc(var(--header-height, 68px) + env(safe-area-inset-top, 0px) + 12px);
-    padding-bottom: calc(112px + env(safe-area-inset-bottom, 16px));
+    padding-top: calc(var(--header-height, 84px) + 16px) !important;
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 16px)) !important;
   }
 
   #tab-dashboard,
