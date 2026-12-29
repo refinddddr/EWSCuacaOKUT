@@ -39,7 +39,7 @@ function renderLoginView() {
             '<form id="form-register">' +
               '<div class="mb-3">' +
                 '<label for="reg-nama" class="form-label fw-semibold small">Nama Lengkap & Gelar</label>' +
-                '<input id="reg-nama" type="text" class="form-control rounded-3" placeholder="Contoh: Budi Santoso, S.T." required>' +
+                '<input id="reg-nama" type="text" class="form-control rounded-3" placeholder="Contoh: Refin Dragus Pratama, S.T." required>' +
               '</div>' +
               '<div class="mb-3">' +
                 '<label for="reg-nip" class="form-label fw-semibold small">NIP (18 Digit)</label>' +
