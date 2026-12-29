@@ -399,6 +399,7 @@ async function fetchBootstrapData(forceRefresh) {
       window.AppState.dataLoading = false;
       window.AppState.bootstrapPromise = null;
       setSyncPill(false);
+      updateFreshnessModalTimestamp();
     });
 
   window.AppState.bootstrapPromise = promise;
@@ -581,11 +582,55 @@ function updateTopbarUser() {
   if (codeEl) codeEl.textContent = u.user_id_4digit || '----';
 }
 
+function formatLastUpdatedWib(ts) {
+  const s = String(ts || '').trim();
+  if (!s) return 'Belum ada data';
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  if (m) {
+    return Number(m[3]) + ' ' + getNamaBulan(Number(m[2])) + ' ' + m[1] + ', ' + m[4] + ':' + m[5] + ' WIB';
+  }
+  return s + ' WIB';
+}
+
+function updateFreshnessModalTimestamp() {
+  const tsEl = document.getElementById('freshness-last-updated');
+  if (!tsEl) return;
+  if (window.AppState.lastUpdated) {
+    tsEl.textContent = formatLastUpdatedWib(window.AppState.lastUpdated);
+  } else if (window.AppState.dataLoading) {
+    tsEl.textContent = 'Memeriksa waktu pembaruan...';
+  } else {
+    tsEl.textContent = 'Belum ada data di Cache_Cuaca';
+  }
+}
+
+let freshnessModalBound_ = false;
+function showDataFreshnessModal() {
+  const modalEl = document.getElementById('modal-data-freshness');
+  if (!modalEl) return;
+  if (!freshnessModalBound_) {
+    freshnessModalBound_ = true;
+    const syncBtn = document.getElementById('btn-freshness-sync');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function () {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.hide();
+        syncBmkgNow();
+      });
+    }
+  }
+  updateFreshnessModalTimestamp();
+  const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
+}
+
 function updateTopbarTimestamp(ts) {
   const el = document.getElementById('topbar-updated');
-  if (!el) return;
-  const label = ts ? ('Update: ' + ts + ' WIB') : 'Belum ada cache BMKG';
-  el.innerHTML = '<i class="bi bi-clock"></i><span>' + escapeHtml(label) + '</span>';
+  if (el) {
+    const label = ts ? ('Update: ' + formatLastUpdatedWib(ts)) : 'Belum ada cache BMKG';
+    el.innerHTML = '<i class="bi bi-clock"></i><span>' + escapeHtml(label) + '</span>';
+  }
+  updateFreshnessModalTimestamp();
 }
 
 function updateSelectionBadges() {
@@ -673,6 +718,8 @@ function enterApp(user, options) {
   if (!opts.skipBootstrap && (opts.forceBootstrap || cacheStale || !window.AppState.dataReady)) {
     fetchBootstrapData(true).catch(function () { return; });
   }
+
+  setTimeout(showDataFreshnessModal, 180);
 }
 
 function logout() {

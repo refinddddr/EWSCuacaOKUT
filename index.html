@@ -105,6 +105,89 @@
     </nav>
   </div>
 
+  <div class="modal fade" id="modal-forgot-account" tabindex="-1" aria-labelledby="modal-forgot-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header border-0 bg-dark text-white py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-shield-lock-fill text-info fs-5"></i>
+            <h2 class="modal-title h6 fw-extrabold mb-0" id="modal-forgot-title">Lupa Akun / Cari PIN 4 Digit</h2>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="form-forgot-account">
+            <div class="small text-muted mb-3">Masukkan NIP dan Password Pemulihan yang didaftarkan untuk melihat kembali PIN 4 digit Anda.</div>
+            <div class="mb-3">
+              <label for="forgot-nip" class="form-label small fw-semibold mb-1">NIP (18 Digit)</label>
+              <input id="forgot-nip" type="text" inputmode="numeric" maxlength="18" class="form-control rounded-3" placeholder="18 digit angka tanpa spasi" autocomplete="off" required>
+            </div>
+            <div class="mb-3">
+              <label for="forgot-password" class="form-label small fw-semibold mb-1">Password Pemulihan</label>
+              <div class="input-group">
+                <input id="forgot-password" type="password" class="form-control rounded-start-3" placeholder="Masukkan password pemulihan" autocomplete="current-password" required>
+                <button id="btn-toggle-forgot-pw" type="button" class="btn btn-outline-secondary rounded-end-3" aria-label="Tampilkan password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div id="forgot-error" class="alert alert-danger py-2 small d-none"></div>
+            <button id="btn-forgot-submit" type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">
+              <i class="bi bi-search me-1"></i>Cari Akun
+            </button>
+          </form>
+
+          <div id="forgot-result" class="d-none">
+            <div class="pin-reveal-box mb-3">
+              <div class="small text-success fw-bold mb-2"><i class="bi bi-check-circle-fill me-1"></i>Akun Ditemukan</div>
+              <div id="forgot-res-nama" class="fw-extrabold fs-6 text-dark">-</div>
+              <div id="forgot-res-jabatan" class="small text-muted mb-3">-</div>
+              <div class="small fw-semibold text-secondary mb-1">PIN Login 4 Digit Anda</div>
+              <div id="forgot-res-pin" class="generated-code-value">----</div>
+            </div>
+            <div class="small text-muted text-center fst-italic mb-3">
+              Catatan: Informasi akun dan PIN ini hanya digunakan oleh pemilik NIP yang bersangkutan.
+            </div>
+            <button id="btn-forgot-done" type="button" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">
+              Selesai / Kembali ke Login
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-data-freshness" data-bs-backdrop="static" tabindex="-1" aria-labelledby="modal-freshness-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-body p-4 text-center">
+          <div class="freshness-icon-wrap mx-auto mb-3">
+            <i class="bi bi-clock-history"></i>
+          </div>
+          <h2 class="h6 fw-extrabold text-dark mb-2" id="modal-freshness-title">Informasi Kesegaran Data Cuaca</h2>
+          <div class="bg-light border rounded-3 py-2 px-3 mb-3">
+            <div class="small text-muted">Pengambilan data terakhir dari BMKG:</div>
+            <div id="freshness-last-updated" class="fw-extrabold text-primary mt-1">Memuat...</div>
+          </div>
+          <p class="small text-secondary mb-2">
+            Data prakiraan cuaca mungkin kurang akurat apabila sudah cukup lama sejak pengambilan terakhir.
+          </p>
+          <div class="small text-muted mb-4">
+            <i class="bi bi-stopwatch me-1"></i>Estimasi waktu pembaruan: <strong>±30–60 detik</strong>
+          </div>
+          <div class="d-grid gap-2">
+            <button id="btn-freshness-sync" type="button" class="btn btn-primary rounded-pill py-2 fw-bold">
+              <i class="bi bi-arrow-repeat me-1"></i>Perbarui Sekarang
+            </button>
+            <button id="btn-freshness-later" type="button" class="btn btn-outline-secondary rounded-pill py-2 fw-semibold" data-bs-dismiss="modal">
+              Nanti Saja
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="app.js"></script>
