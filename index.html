@@ -58,19 +58,25 @@
             <span id="topbar-sync-pill" class="badge rounded-pill topbar-sync-pill d-none">
               <span class="spinner-border spinner-border-sm me-1" role="status"></span><span>Sinkronisasi...</span>
             </span>
-            <button id="btn-theme-toggle" class="btn btn-sm topbar-icon-btn rounded-pill d-inline-flex align-items-center justify-content-center" type="button" title="Ganti tema tampilan" aria-label="Ganti tema tampilan">
-              <i id="theme-toggle-icon" class="bi bi-moon-stars-fill"></i>
-            </button>
             <button id="btn-sync-bmkg" class="btn btn-sm topbar-sync-btn rounded-pill d-inline-flex align-items-center gap-1" type="button" title="Sinkronisasi BMKG">
-              <i class="bi bi-arrow-repeat"></i><span class="d-none d-md-inline">Sinkron BMKG</span>
+              <i class="bi bi-arrow-repeat"></i><span>Sinkron</span>
             </button>
             <div class="dropdown">
               <button class="btn btn-sm topbar-user-btn rounded-pill d-inline-flex align-items-center gap-1 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-person-circle text-primary"></i>
-                <span id="topbar-user-name" class="text-truncate" style="max-width: 120px;">Pengguna</span>
+                <span id="topbar-user-name" class="text-truncate" style="max-width: 112px;">Pengguna</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end glass-dropdown shadow-sm">
-                <li><button class="dropdown-item" type="button" onclick="switchTab('akun')"><i class="bi bi-person-gear me-2"></i>Akun &amp; Identitas</button></li>
+                <li>
+                  <button id="btn-theme-toggle" class="dropdown-item d-flex align-items-center justify-content-between gap-2" type="button" aria-label="Ganti tema tampilan">
+                    <span class="d-inline-flex align-items-center gap-2">
+                      <i id="theme-toggle-icon" class="bi bi-moon-stars-fill"></i>
+                      <span id="theme-toggle-label">Mode Gelap</span>
+                    </span>
+                    <span id="theme-toggle-state" class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Light</span>
+                  </button>
+                </li>
+                <li><button class="dropdown-item" type="button" onclick="switchTab('akun')"><i class="bi bi-person-gear me-2"></i>Buka Profil &amp; Akun</button></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button class="dropdown-item text-danger" type="button" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Keluar</button></li>
               </ul>

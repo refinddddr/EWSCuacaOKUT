@@ -496,8 +496,10 @@ body {
 
 .topbar-sync-btn {
   height: 34px;
-  padding: 0 0.7rem;
+  padding: 0 0.72rem;
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .topbar-user-btn {
@@ -1243,6 +1245,56 @@ body.glass-picker-open {
   100% {
     box-shadow: var(--glass-shadow), 0 0 0 0 transparent;
   }
+}
+
+.story-share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.btn-wa-soft {
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(22, 163, 74, 0.38);
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 120ms ease;
+}
+
+.btn-wa-soft:hover {
+  background: rgba(34, 197, 94, 0.24);
+  border-color: rgba(22, 163, 74, 0.56);
+  color: #166534;
+}
+
+[data-theme="dark"] .btn-wa-soft {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(74, 222, 128, 0.48);
+  color: #86efac;
+}
+
+[data-theme="dark"] .btn-wa-soft:hover {
+  background: rgba(34, 197, 94, 0.3);
+  color: #bbf7d0;
+}
+
+.btn-story-dl-all {
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  white-space: nowrap;
 }
 
 .dash-download-full {
@@ -2067,8 +2119,9 @@ small {
   }
 
   .topbar-sync-btn {
-    width: 34px;
-    padding: 0;
+    width: auto;
+    padding: 0 0.65rem;
+    font-size: 12.5px;
     justify-content: center;
   }
 

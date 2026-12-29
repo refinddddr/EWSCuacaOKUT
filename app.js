@@ -18,11 +18,20 @@ function getSavedTheme() {
 function updateThemeToggleButton(theme) {
   const btn = document.getElementById('btn-theme-toggle');
   const icon = document.getElementById('theme-toggle-icon');
+  const labelEl = document.getElementById('theme-toggle-label');
+  const stateEl = document.getElementById('theme-toggle-state');
+  const isDark = theme === 'dark';
   if (icon) {
-    icon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+    icon.className = isDark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+  if (labelEl) {
+    labelEl.textContent = isDark ? 'Mode Terang' : 'Mode Gelap';
+  }
+  if (stateEl) {
+    stateEl.textContent = isDark ? 'Dark' : 'Light';
   }
   if (btn) {
-    const label = theme === 'dark' ? 'Beralih ke Light Glass' : 'Beralih ke Dark Glass';
+    const label = isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap';
     btn.setAttribute('title', label);
     btn.setAttribute('aria-label', label);
   }
@@ -981,7 +990,7 @@ function applyTiltCard(el, maxAngle) {
 
 function initInteractiveEffects(rootEl) {
   const scope = rootEl || document;
-  scope.querySelectorAll('.magnetic-btn, #dash-btn-open-filter, #dash-btn-download-map, #btn-load-bulanan, #btn-export-h-doc, #btn-export-h-pdf, #btn-export-h-xlsx, #btn-toggle-lap-metadata, #btn-tabel-filter, #btn-filter-tabel, [data-magnetic="1"]').forEach(function (btn) {
+  scope.querySelectorAll('.magnetic-btn, #dash-btn-open-filter, #dash-btn-download-map, #btn-load-bulanan, #btn-gen-png, #btn-share-wa, #btn-download-all-slides, #btn-export-h-doc, #btn-export-h-pdf, #btn-export-h-xlsx, #btn-toggle-lap-metadata, #btn-tabel-filter, #btn-filter-tabel, [data-magnetic="1"]').forEach(function (btn) {
     bindMagneticButton(btn, 5);
   });
   scope.querySelectorAll('#tab-dashboard .aw-widget, #tab-laporan .aw-widget').forEach(function (card) {

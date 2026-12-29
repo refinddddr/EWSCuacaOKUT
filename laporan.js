@@ -90,61 +90,65 @@ function initLaporanModule() {
               '<h3 class="mb-0"><i class="bi bi-file-earmark-check text-primary me-1"></i>Aksi Laporan Harian</h3>' +
             '</div>' +
 
-            '<button id="btn-toggle-lap-metadata" type="button" class="lap-collapse-toggle mb-3 magnetic-btn" aria-expanded="false" aria-controls="lap-metadata-collapse">' +
+            '<button id="btn-toggle-lap-metadata" type="button" class="lap-collapse-toggle mb-2 magnetic-btn" aria-expanded="false" aria-controls="lap-metadata-collapse">' +
               '<span><i class="bi bi-sliders text-primary me-2"></i>Metadata &amp; Filter Laporan</span>' +
               '<i class="bi bi-chevron-down lap-collapse-chevron text-muted"></i>' +
             '</button>' +
 
             '<div id="lap-metadata-collapse" class="d-none mb-3">' +
-              '<div class="row g-2 p-2 rounded-3 glass-inset">' +
-                '<div class="col-12 col-md-4">' +
-                  '<label class="form-label mb-1">Nomor Surat (opsional)</label>' +
-                  '<input id="lap-h-nomor" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
+              '<div class="p-3 rounded-3 glass-inset">' +
+                '<div class="row g-2 mb-3">' +
+                  '<div class="col-12">' +
+                    '<label class="form-label mb-1">Perihal (opsional)</label>' +
+                    '<input id="lap-h-perihal" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
+                  '</div>' +
+                  '<div class="col-12">' +
+                    '<label class="form-label mb-1">Narasi Ringkasan (opsional)</label>' +
+                    '<textarea id="lap-h-ringkasan" rows="2" class="form-control form-control-sm rounded-3" placeholder="Narasi ringkas otomatis dibuat jika dikosongkan..."></textarea>' +
+                  '</div>' +
                 '</div>' +
-                '<div class="col-12 col-md-8">' +
-                  '<label class="form-label mb-1">Perihal (opsional)</label>' +
-                  '<input id="lap-h-perihal" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
+
+                '<div class="lap-export-grid mb-2">' +
+                  '<button id="btn-export-h-doc" type="button" class="btn btn-primary lap-export-btn magnetic-btn">' +
+                    '<i class="bi bi-file-earmark-word"></i><span>Buat DOC</span>' +
+                  '</button>' +
+                  '<button id="btn-export-h-pdf" type="button" class="btn btn-danger lap-export-btn magnetic-btn">' +
+                    '<i class="bi bi-file-earmark-pdf"></i><span>Buat PDF</span>' +
+                  '</button>' +
+                  '<button id="btn-export-h-xlsx" type="button" class="btn btn-success lap-export-btn magnetic-btn">' +
+                    '<i class="bi bi-file-earmark-excel"></i><span>Unduh Excel</span>' +
+                  '</button>' +
                 '</div>' +
-                '<div class="col-12">' +
-                  '<label class="form-label mb-1">Narasi Ringkasan (opsional)</label>' +
-                  '<textarea id="lap-h-ringkasan" rows="2" class="form-control form-control-sm rounded-3" placeholder="Narasi ringkas otomatis dibuat jika dikosongkan..."></textarea>' +
+
+                '<div class="d-flex flex-wrap gap-2 pt-2 border-top">' +
+                  '<button id="btn-save-rekap" type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-database-add me-1"></i>Simpan Rekap</button>' +
+                  '<button id="btn-open-canva" type="button" class="btn btn-outline-info btn-sm rounded-pill fw-semibold"><i class="bi bi-palette me-1"></i>Canva</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
 
-            '<div class="lap-export-grid mb-2">' +
-              '<button id="btn-export-h-doc" type="button" class="btn btn-primary lap-export-btn magnetic-btn">' +
-                '<i class="bi bi-file-earmark-word"></i><span>Buat DOC</span>' +
-              '</button>' +
-              '<button id="btn-export-h-pdf" type="button" class="btn btn-danger lap-export-btn magnetic-btn">' +
-                '<i class="bi bi-file-earmark-pdf"></i><span>Buat PDF</span>' +
-              '</button>' +
-              '<button id="btn-export-h-xlsx" type="button" class="btn btn-success lap-export-btn magnetic-btn">' +
-                '<i class="bi bi-file-earmark-excel"></i><span>Unduh Excel</span>' +
-              '</button>' +
-            '</div>' +
-
-            '<div class="d-flex flex-wrap gap-2 pt-2 border-top">' +
-              '<button id="btn-save-rekap" type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-database-add me-1"></i>Simpan Rekap</button>' +
-              '<button id="btn-gen-png" type="button" class="btn btn-dark btn-sm rounded-pill fw-semibold"><i class="bi bi-phone me-1"></i>Story WA PNG</button>' +
-              '<button id="btn-open-canva" type="button" class="btn btn-outline-info btn-sm rounded-pill fw-semibold"><i class="bi bi-palette me-1"></i>Canva</button>' +
-            '</div>' +
+            '<button id="btn-gen-png" type="button" class="btn btn-dark rounded-pill w-100 py-2 fw-semibold magnetic-btn">' +
+              '<i class="bi bi-phone me-1"></i>Generate Story WA (PNG)' +
+            '</button>' +
 
             '<div id="lap-h-output" class="mt-3 d-none"></div>' +
           '</div>' +
 
           '<div class="panel-card p-3">' +
-            '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
-              '<div>' +
-                '<h3 class="mb-0"><i class="bi bi-images text-primary me-1"></i>Preview Infografis Story WA (9:16)</h3>' +
-                '<div id="lap-slides-meta" class="small text-muted">Dikelompokkan per slot Pagi, Siang, Petang, dan Malam beserta Saran/Imbauan.</div>' +
-              '</div>' +
-              '<button id="btn-download-all-slides" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold d-none">' +
-                '<i class="bi bi-download me-1"></i>Unduh Semua Slide' +
+            '<div class="mb-3">' +
+              '<h3 class="mb-1"><i class="bi bi-images text-primary me-1"></i>Preview Infografis Story WA (9:16)</h3>' +
+              '<div id="lap-slides-meta" class="small text-muted">Dikelompokkan per slot Pagi, Siang, Petang, dan Malam beserta Saran/Imbauan.</div>' +
+            '</div>' +
+            '<div id="lap-story-actions" class="story-share-actions mb-3 d-none">' +
+              '<button id="btn-download-all-slides" type="button" class="btn btn-dark rounded-pill btn-story-dl-all magnetic-btn">' +
+                '<i class="bi bi-download"></i><span>Unduh Semua Slide</span>' +
+              '</button>' +
+              '<button id="btn-share-wa" type="button" class="btn rounded-pill btn-wa-soft magnetic-btn">' +
+                '<i class="bi bi-whatsapp"></i><span>Kirim ke WA</span>' +
               '</button>' +
             '</div>' +
             '<div id="lap-slides-container" class="infografis-canvas-wrap">' +
-              '<div class="small text-muted text-center py-4">Tekan <strong>Story WA PNG</strong> untuk membuat slide infografis lengkap dengan peta aktif.</div>' +
+              '<div class="small text-muted text-center py-4">Tekan <strong>Generate Story WA (PNG)</strong> untuk membuat slide infografis lengkap dengan peta aktif.</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -342,7 +346,130 @@ function downloadLaporanHarianCsv_(rows) {
   showToast('Excel / CSV (;) berhasil diunduh (' + rows.length + ' baris).', 'success');
 }
 
-function exportLaporanHarianPdf_(rows) {
+function getWaUpdateTimeWib_() {
+  const ts = String(window.AppState.lastUpdated || '').trim();
+  const m = ts.match(/(\d{2}:\d{2})/);
+  if (m) return m[1];
+  const now = new Date();
+  return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+}
+
+function getTopPriorityKecamatanList_(rows, maxItems) {
+  const map = {};
+  (rows || []).forEach(function (r) {
+    const k = resolveKecName(r.kecamatan, r.kode_adm4) || 'Tidak Diketahui';
+    if (!map[k]) map[k] = { kecamatan: k, siaga: 0, waspada: 0, normal: 0 };
+    if (r.status_cuaca === 'Siaga/Ekstrem') map[k].siaga++;
+    else if (r.status_cuaca === 'Waspada Hujan') map[k].waspada++;
+    else map[k].normal++;
+  });
+  const sorted = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+    if (b.siaga !== a.siaga) return b.siaga - a.siaga;
+    if (b.waspada !== a.waspada) return b.waspada - a.waspada;
+    return a.kecamatan.localeCompare(b.kecamatan);
+  });
+  const impacted = sorted.filter(function (x) { return x.siaga > 0 || x.waspada > 0; });
+  const list = (impacted.length > 0 ? impacted : sorted).slice(0, maxItems || 5);
+  return list.map(function (x) {
+    if (x.siaga > 0) return '• Kec. ' + x.kecamatan + ' (Siaga/Ekstrem: ' + x.siaga + (x.waspada > 0 ? ', Waspada: ' + x.waspada : '') + ')';
+    if (x.waspada > 0) return '• Kec. ' + x.kecamatan + ' (Waspada: ' + x.waspada + ')';
+    return '• Kec. ' + x.kecamatan + ' (Normal)';
+  });
+}
+
+function buildWaSuggestionBlock_(summary) {
+  if (summary.siaga > 0) {
+    return '💡 *Saran / Imbauan:*\nMasyarakat di wilayah berstatus Siaga/Ekstrem diimbau meningkatkan kewaspadaan terhadap potensi genangan/banjir, angin kencang, pohon tumbang, dan petir. Hindari berteduh di bawah pohon besar atau baliho, serta pastikan saluran air di sekitar rumah tetap lancar.';
+  }
+  if (summary.waspada > 0) {
+    return '💡 *Saran / Imbauan:*\nMasyarakat di wilayah berstatus Waspada diimbau menyiapkan perlengkapan hujan saat beraktivitas di luar ruangan, berhati-hati saat berkendara karena jalan licin, dan tetap memantau perkembangan cuaca.';
+  }
+  return '💡 *Saran / Imbauan:*\nKondisi cuaca diprakirakan kondusif. Masyarakat dapat beraktivitas seperti biasa dengan tetap menjaga kesehatan dan mewaspadai perubahan cuaca mendadak.';
+}
+
+function buildWaShareText_(rows) {
+  const summary = summarizeLocalRows(rows);
+  const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
+  const tglIndo = formatTanggalIndo(tglIso);
+  const jamUpdate = getWaUpdateTimeWib_();
+  const priorityLines = getTopPriorityKecamatanList_(rows, 5);
+  const userNote = document.getElementById('lap-h-ringkasan')
+    ? document.getElementById('lap-h-ringkasan').value.trim()
+    : '';
+
+  const parts = [
+    '*LAPORAN SISTEM PERINGATAN DINI CUACA*',
+    '*BPBD Kabupaten OKU Timur*',
+    '',
+    'Tanggal: ' + tglIndo,
+    'Sumber Data: API BMKG (Update ' + jamUpdate + ' WIB)',
+    '',
+    'Ringkasan Status Wilayah:',
+    '• Total Titik Terpantau: ' + summary.total + ' desa/kelurahan',
+    '• Normal (Cerah/Berawan): ' + summary.normal,
+    '• Waspada (Hujan Ringan/Sedang): ' + summary.waspada,
+    '• Siaga / Ekstrem (Lebat/Petir): ' + summary.siaga,
+    '',
+    'Wilayah Prioritas / Terdampak:',
+    priorityLines.length > 0 ? priorityLines.join('\n') : '• Seluruh wilayah terpantau normal',
+    '',
+    buildWaSuggestionBlock_(summary)
+  ];
+
+  if (userNote) {
+    parts.push('', userNote);
+  }
+  return parts.join('\n');
+}
+
+function dataUrlToFile_(dataUrl, fileName) {
+  const parts = String(dataUrl || '').split(',');
+  if (parts.length < 2) return null;
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+  const bstr = atob(parts[1]);
+  const n = bstr.length;
+  const u8arr = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    u8arr[i] = bstr.charCodeAt(i);
+  }
+  return new File([u8arr], fileName, { type: mime });
+}
+
+async function shareToWhatsApp_() {
+  const rows = Array.from(window.AppState.selectedMap.values());
+  if (rows.length === 0) {
+    showToast('Belum ada data cuaca dipilih.', 'warning');
+    return;
+  }
+  const text = buildWaShareText_(rows);
+  const slides = LaporanState.slides || [];
+
+  if (navigator.share) {
+    try {
+      if (slides.length > 0 && typeof File !== 'undefined') {
+        const files = slides.map(function (sl) {
+          return dataUrlToFile_(sl.dataUrl, sl.fileName);
+        }).filter(Boolean);
+        if (files.length > 0 && (!navigator.canShare || navigator.canShare({ files: files }))) {
+          await navigator.share({
+            text: text,
+            files: files
+          });
+          return;
+        }
+      }
+      await navigator.share({ text: text });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+}
+
+async function exportLaporanHarianPdf_(rows) {
   if (!rows || rows.length === 0) {
     showToast('Belum ada data cuaca dipilih.', 'warning');
     return;
@@ -353,84 +480,171 @@ function exportLaporanHarianPdf_(rows) {
     return;
   }
 
-  const u = window.AppState.user || {};
-  const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
-  const tglIndo = formatTanggalIndo(tglIso);
-  const nomor = (document.getElementById('lap-h-nomor') && document.getElementById('lap-h-nomor').value.trim()) || ('BPBD-OKUT/' + tglIso.replace(/-/g, ''));
-  const perihal = (document.getElementById('lap-h-perihal') && document.getElementById('lap-h-perihal').value.trim()) || ('Laporan Prakiraan & Peringatan Dini Cuaca Harian Tanggal ' + tglIndo);
-  const summary = summarizeLocalRows(rows);
-  const ringkasan = (document.getElementById('lap-h-ringkasan') && document.getElementById('lap-h-ringkasan').value.trim()) || ('Berdasarkan data prakiraan cuaca BMKG tanggal ' + tglIndo + ', terdapat ' + summary.total + ' data terpilih di ' + summary.kec_count + ' kecamatan dengan rincian Normal: ' + summary.normal + ', Waspada Hujan: ' + summary.waspada + ', dan Siaga/Ekstrem: ' + summary.siaga + '.');
+  setBusy(true, 'Menyiapkan pratinjau PDF A4...');
+  try {
+    const u = window.AppState.user || {};
+    const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
+    const tglIndo = formatTanggalIndo(tglIso);
+    const perihal = (document.getElementById('lap-h-perihal') && document.getElementById('lap-h-perihal').value.trim()) || ('Laporan Prakiraan & Peringatan Dini Cuaca Harian Tanggal ' + tglIndo);
+    const summary = summarizeLocalRows(rows);
+    const ringkasan = (document.getElementById('lap-h-ringkasan') && document.getElementById('lap-h-ringkasan').value.trim()) || ('Berdasarkan data prakiraan cuaca BMKG tanggal ' + tglIndo + ', terdapat ' + summary.total + ' data terpilih di ' + summary.kec_count + ' kecamatan dengan rincian Normal: ' + summary.normal + ', Waspada Hujan: ' + summary.waspada + ', dan Siaga/Ekstrem: ' + summary.siaga + '.');
 
-  let rowsHtml = '';
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    const kec = resolveKecName(r.kecamatan, r.kode_adm4);
-    const badgeColor = r.status_cuaca === 'Siaga/Ekstrem' ? '#b91c1c' : (r.status_cuaca === 'Waspada Hujan' ? '#b45309' : '#047857');
-    rowsHtml +=
-      '<tr>' +
-        '<td>' + (i + 1) + '</td>' +
-        '<td>' + escapeHtml(kec) + '</td>' +
-        '<td>' + escapeHtml(r.desa_kelurahan) + '</td>' +
-        '<td>' + escapeHtml(r.jam_bmkg) + '</td>' +
-        '<td>' + escapeHtml(r.slot_waktu) + '</td>' +
-        '<td>' + escapeHtml(r.cuaca_nama) + '</td>' +
-        '<td>' + escapeHtml(r.suhu_c) + '°C / ' + escapeHtml(r.rh_persen) + '% / ' + escapeHtml(r.angin_kmj) + ' km/j</td>' +
-        '<td style="font-weight:700;color:' + badgeColor + ';">' + escapeHtml(r.status_cuaca) + '</td>' +
-      '</tr>';
+    const coordMap = window.AppState.coordMap || {};
+    const markerByAdm4 = {};
+    const sevRank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
+    rows.forEach(function (r) {
+      const c = coordMap[r.kode_adm4] || { lat: r.lat, lng: r.lng };
+      if (c.lat == null || c.lng == null) return;
+      const existing = markerByAdm4[r.kode_adm4];
+      if (!existing || (sevRank[r.status_cuaca] || 0) >= (sevRank[existing.status_cuaca] || 0)) {
+        markerByAdm4[r.kode_adm4] = Object.assign({}, r, { lat: c.lat, lng: c.lng });
+      }
+    });
+    const selectedMarkers = Object.keys(markerByAdm4).map(function (k) { return markerByAdm4[k]; });
+
+    let mapDataUrl = '';
+    if (typeof window.captureDashboardMapDataUrl === 'function') {
+      try {
+        mapDataUrl = await window.captureDashboardMapDataUrl({
+          width: 760,
+          height: 260,
+          dpr: 1,
+          withFooter: false,
+          overrideMarkersOnly: selectedMarkers.length > 0,
+          markers: selectedMarkers
+        });
+      } catch (err) {
+        mapDataUrl = '';
+      }
+    }
+
+    const slotDefs = [
+      { key: 'Pagi', label: 'PAGI (06:00–11:59 WIB)' },
+      { key: 'Siang', label: 'SIANG (12:00–15:59 WIB)' },
+      { key: 'Petang', label: 'PETANG (16:00–18:59 WIB)' },
+      { key: 'Malam', label: 'MALAM (19:00–23:59 WIB)' }
+    ];
+    const orderRank = { 'Siaga/Ekstrem': 0, 'Waspada Hujan': 1, 'Normal': 2 };
+
+    let blocksHtml = '';
+    slotDefs.forEach(function (slotInfo) {
+      const alertRows = rows.filter(function (r) {
+        return normalizeNameKey(r.slot_waktu) === normalizeNameKey(slotInfo.key) && r.status_cuaca !== 'Normal';
+      }).sort(function (a, b) {
+        const ra = orderRank[a.status_cuaca] != null ? orderRank[a.status_cuaca] : 3;
+        const rb = orderRank[b.status_cuaca] != null ? orderRank[b.status_cuaca] : 3;
+        if (ra !== rb) return ra - rb;
+        const ka = resolveKecName(a.kecamatan, a.kode_adm4);
+        const kb = resolveKecName(b.kecamatan, b.kode_adm4);
+        if (ka !== kb) return ka.localeCompare(kb);
+        return (a.desa_kelurahan || '').localeCompare(b.desa_kelurahan || '');
+      });
+
+      const isAman = alertRows.length === 0;
+      blocksHtml += '<div class="slot-block">';
+      blocksHtml += '<div class="slot-head' + (isAman ? ' slot-head-aman' : '') + '"><span>' + escapeHtml(slotInfo.label) + '</span><span>' + (isAman ? 'AMAN' : (alertRows.length + ' Peringatan')) + '</span></div>';
+
+      if (isAman) {
+        blocksHtml += '<div class="slot-aman-box">AMAN</div>';
+      } else {
+        blocksHtml += '<table class="data"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa / Kelurahan</th><th>Jam</th><th>Cuaca &amp; Hujan</th><th>T/RH/Angin</th><th>Status</th></tr></thead><tbody>';
+        alertRows.forEach(function (r, idx) {
+          const kec = resolveKecName(r.kecamatan, r.kode_adm4);
+          const durStr = Number(r.durasi_hujan_jam) > 0 ? (' · ' + r.durasi_hujan_jam + 'j (' + (r.rentang_hujan || '-') + ')') : '';
+          const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
+          const statusCls = isSiaga ? 'st-siaga' : 'st-waspada';
+          const statusTxt = isSiaga ? 'SIAGA' : 'WASPADA';
+          blocksHtml +=
+            '<tr>' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td>' + escapeHtml(kec) + '</td>' +
+              '<td>' + escapeHtml(r.desa_kelurahan) + '</td>' +
+              '<td>' + escapeHtml(r.jam_bmkg) + '</td>' +
+              '<td>' + escapeHtml((r.cuaca_nama || '-') + durStr) + '</td>' +
+              '<td>' + escapeHtml(r.suhu_c) + '°/' + escapeHtml(r.rh_persen) + '%/' + escapeHtml(r.angin_kmj) + '</td>' +
+              '<td><span class="st-pill ' + statusCls + '">' + statusTxt + '</span></td>' +
+            '</tr>';
+        });
+        blocksHtml += '</tbody></table>';
+      }
+      blocksHtml += '</div>';
+    });
+
+    const saran = getSaranBySummary_(summary);
+    const mapHtml = mapDataUrl
+      ? '<div class="map-box"><div class="map-title">Peta Sebaran Aktif Dashboard</div><img src="' + mapDataUrl + '" alt="Peta Sebaran Cuaca"><div class="map-legend">Hijau: Normal &nbsp;|&nbsp; Kuning: Waspada Hujan &nbsp;|&nbsp; Merah: Siaga/Ekstrem</div></div>'
+      : '';
+    const ttdHtml = u.ttd_base64
+      ? '<img src="' + escapeHtml(u.ttd_base64) + '" alt="TTD" style="max-height:60px;display:block;margin:6px auto;">'
+      : '<div style="height:52px;"></div>';
+
+    const html =
+      '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan Cuaca OKU Timur ' + escapeHtml(tglIndo) + '</title>' +
+      '<style>' +
+        'body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:18px;font-size:11.5px;line-height:1.4;}' +
+        '.kop{border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px;text-align:center;}' +
+        '.kop h1{margin:0;font-size:15px;letter-spacing:0.3px;}' +
+        '.kop p{margin:3px 0 0;font-size:10.5px;color:#334155;}' +
+        '.meta td{padding:2px 8px 2px 0;vertical-align:top;font-size:11px;}' +
+        '.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 12px;}' +
+        '.kpi div{border:1px solid #cbd5e1;border-radius:8px;padding:7px;text-align:center;}' +
+        '.kpi span{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#475569;}' +
+        '.kpi b{display:block;font-size:18px;margin-top:2px;}' +
+        '.map-box{border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:12px;break-inside:avoid;}' +
+        '.map-title{font-size:10.5px;font-weight:700;margin-bottom:6px;}' +
+        '.map-box img{width:100%;height:auto;border-radius:6px;display:block;}' +
+        '.map-legend{font-size:9.5px;color:#475569;margin-top:5px;}' +
+        '.slot-block{margin-bottom:10px;break-inside:avoid;}' +
+        '.slot-head{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:5px 10px;border-radius:6px 6px 0 0;font-weight:700;font-size:10.5px;}' +
+        '.slot-head-aman{background:#ecfdf5;color:#065f46;border:1px solid #6ee7b7;}' +
+        '.slot-aman-box{border:1px solid #bbf7d0;border-top:0;background:#f0fdf4;color:#15803d;font-weight:700;text-align:center;padding:8px;border-radius:0 0 6px 6px;font-size:11px;}' +
+        'table.data{width:100%;border-collapse:collapse;font-size:10px;}' +
+        'table.data th,table.data td{border:1px solid #cbd5e1;padding:4px 5px;text-align:left;}' +
+        'table.data th{background:#1e293b;color:#f8fafc;}' +
+        '.st-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-weight:700;font-size:9px;}' +
+        '.st-siaga{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}' +
+        '.st-waspada{background:#fef3c7;color:#b45309;border:1px solid #fcd34d;}' +
+        '.saran{border:1.5px solid ' + saran.border + ';background:' + saran.bg + ';border-radius:8px;padding:9px 12px;margin-top:12px;break-inside:avoid;}' +
+        '.saran-t{font-weight:700;color:' + saran.titleColor + ';font-size:10.5px;margin-bottom:3px;}' +
+        '.saran-b{color:' + saran.textColor + ';font-size:10.5px;}' +
+        '.sign{width:230px;margin:20px 0 0 auto;text-align:center;break-inside:avoid;font-size:11px;}' +
+        '@media print{body{margin:10px;} @page{size:A4 portrait;margin:10mm;}}' +
+      '</style></head><body>' +
+        '<div class="kop">' +
+          '<h1>BADAN PENANGGULANGAN BENCANA DAERAH KABUPATEN OKU TIMUR</h1>' +
+          '<p>Laporan Peringatan Dini Cuaca (EWS OKU Timur) · Sumber Data: API BMKG</p>' +
+        '</div>' +
+        '<table class="meta">' +
+          '<tr><td><strong>Perihal</strong></td><td>: ' + escapeHtml(perihal) + '</td></tr>' +
+          '<tr><td><strong>Tanggal</strong></td><td>: ' + escapeHtml(tglIndo) + '</td></tr>' +
+        '</table>' +
+        '<p style="margin:6px 0 8px;">' + escapeHtml(ringkasan) + '</p>' +
+        '<div class="kpi">' +
+          '<div><span>Total</span><b>' + summary.total + '</b></div>' +
+          '<div><span>Normal</span><b style="color:#047857;">' + summary.normal + '</b></div>' +
+          '<div><span>Waspada</span><b style="color:#b45309;">' + summary.waspada + '</b></div>' +
+          '<div><span>Siaga</span><b style="color:#b91c1c;">' + summary.siaga + '</b></div>' +
+        '</div>' +
+        mapHtml +
+        blocksHtml +
+        '<div class="saran"><div class="saran-t">' + escapeHtml(saran.title) + '</div><div class="saran-b">' + escapeHtml(saran.text) + '</div></div>' +
+        '<div class="sign">' +
+          '<div>OKU Timur, ' + escapeHtml(tglIndo) + '</div>' +
+          '<div>' + escapeHtml(u.jabatan || 'Pelapor') + '</div>' +
+          ttdHtml +
+          '<div style="font-weight:700;text-decoration:underline;">' + escapeHtml(u.nama_lengkap || '-') + '</div>' +
+          '<div>NIP. ' + escapeHtml(u.nip || '-') + '</div>' +
+        '</div>' +
+        '<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>' +
+      '</body></html>';
+
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    showToast('Pratinjau PDF A4 siap dicetak / disimpan.', 'success');
+  } finally {
+    setBusy(false);
   }
-
-  const ttdHtml = u.ttd_base64
-    ? '<img src="' + escapeHtml(u.ttd_base64) + '" alt="TTD" style="max-height:64px;display:block;margin:6px auto;">'
-    : '<div style="height:56px;"></div>';
-
-  const html =
-    '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan Cuaca OKU Timur ' + escapeHtml(tglIndo) + '</title>' +
-    '<style>' +
-      'body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:24px;font-size:12px;line-height:1.45;}' +
-      '.kop{border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:16px;text-align:center;}' +
-      '.kop h1{margin:0;font-size:16px;letter-spacing:0.3px;}' +
-      '.kop p{margin:3px 0 0;font-size:11px;color:#334155;}' +
-      '.meta td{padding:2px 8px 2px 0;vertical-align:top;}' +
-      '.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;}' +
-      '.kpi div{border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;}' +
-      '.kpi b{display:block;font-size:18px;margin-top:2px;}' +
-      'table.data{width:100%;border-collapse:collapse;margin-top:10px;font-size:10.5px;}' +
-      'table.data th,table.data td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left;}' +
-      'table.data th{background:#0f172a;color:#fff;}' +
-      '.sign{width:240px;margin:28px 0 0 auto;text-align:center;}' +
-      '@media print{body{margin:12px;} @page{size:A4;margin:12mm;}}' +
-    '</style></head><body>' +
-      '<div class="kop">' +
-        '<h1>BADAN PENANGGULANGAN BENCANA DAERAH KABUPATEN OKU TIMUR</h1>' +
-        '<p>Laporan Peringatan Dini Cuaca (EWS OKU Timur) · Sumber Data: API BMKG</p>' +
-      '</div>' +
-      '<table class="meta">' +
-        '<tr><td><strong>Nomor</strong></td><td>: ' + escapeHtml(nomor) + '</td></tr>' +
-        '<tr><td><strong>Perihal</strong></td><td>: ' + escapeHtml(perihal) + '</td></tr>' +
-        '<tr><td><strong>Tanggal</strong></td><td>: ' + escapeHtml(tglIndo) + '</td></tr>' +
-      '</table>' +
-      '<p>' + escapeHtml(ringkasan) + '</p>' +
-      '<div class="kpi">' +
-        '<div><span>Terpilih</span><b>' + summary.total + '</b></div>' +
-        '<div><span>Normal</span><b style="color:#047857;">' + summary.normal + '</b></div>' +
-        '<div><span>Waspada Hujan</span><b style="color:#b45309;">' + summary.waspada + '</b></div>' +
-        '<div><span>Siaga/Ekstrem</span><b style="color:#b91c1c;">' + summary.siaga + '</b></div>' +
-      '</div>' +
-      '<table class="data"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa/Kelurahan</th><th>Jam</th><th>Slot</th><th>Cuaca</th><th>T/RH/Angin</th><th>Status</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
-      '<div class="sign">' +
-        '<div>OKU Timur, ' + escapeHtml(tglIndo) + '</div>' +
-        '<div>' + escapeHtml(u.jabatan || 'Pelapor') + '</div>' +
-        ttdHtml +
-        '<div style="font-weight:700;text-decoration:underline;">' + escapeHtml(u.nama_lengkap || '-') + '</div>' +
-        '<div>NIP. ' + escapeHtml(u.nip || '-') + '</div>' +
-      '</div>' +
-      '<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>' +
-    '</body></html>';
-
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  showToast('Pratinjau PDF siap dicetak / disimpan.', 'success');
 }
 
 function bindLaporanEvents_() {
@@ -470,7 +684,6 @@ function bindLaporanEvents_() {
       const res = await apiRequest('export_harian_doc', {
         rows: rows,
         tanggal: rows[0].tanggal,
-        nomor_surat: document.getElementById('lap-h-nomor').value.trim(),
         perihal: document.getElementById('lap-h-perihal').value.trim(),
         ringkasan: document.getElementById('lap-h-ringkasan').value.trim()
       }, {
@@ -521,6 +734,11 @@ function bindLaporanEvents_() {
     }
     window.open(url, '_blank', 'noopener,noreferrer');
   });
+
+  const shareWaBtn = document.getElementById('btn-share-wa');
+  if (shareWaBtn) {
+    shareWaBtn.addEventListener('click', shareToWhatsApp_);
+  }
 
   document.getElementById('btn-download-all-slides').addEventListener('click', async function () {
     const slides = LaporanState.slides || [];
@@ -1248,15 +1466,18 @@ async function generateStoryWaSlides_() {
 function renderStorySlidesPreview_(slides) {
   const wrap = document.getElementById('lap-slides-container');
   const meta = document.getElementById('lap-slides-meta');
+  const actionsWrap = document.getElementById('lap-story-actions');
   const dlAllBtn = document.getElementById('btn-download-all-slides');
   if (!wrap) return;
 
   if (meta) {
-    meta.textContent = slides.length + ' slide PNG (1080×1920 px, 9:16 Story WA) siap diunduh.';
+    meta.textContent = slides.length + ' slide PNG (1080×1920 px, 9:16 Story WA) siap diunduh dan dibagikan.';
+  }
+  if (actionsWrap) {
+    actionsWrap.classList.toggle('d-none', slides.length === 0);
   }
   if (dlAllBtn) {
-    dlAllBtn.classList.toggle('d-none', slides.length <= 1);
-    dlAllBtn.innerHTML = '<i class="bi bi-download me-1"></i>Unduh Semua Slide (' + slides.length + ')';
+    dlAllBtn.innerHTML = '<i class="bi bi-download"></i><span>Unduh Semua Slide (' + slides.length + ')</span>';
   }
 
   let html = '<div id="lap-slides-carousel" class="story-slides-carousel">';
