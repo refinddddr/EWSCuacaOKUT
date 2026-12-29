@@ -261,6 +261,20 @@
     </div>
   </div>
 
+  <div id="glass-picker-backdrop" class="glass-picker-backdrop d-none" aria-hidden="true"></div>
+  <div id="glass-picker-sheet" class="glass-picker-sheet d-none" role="dialog" aria-modal="true" aria-labelledby="glass-picker-title">
+    <div class="sheet-drag-handle" aria-hidden="true"></div>
+    <div class="glass-picker-header">
+      <h2 id="glass-picker-title" class="glass-picker-title mb-0">Pilih Opsi</h2>
+      <button id="btn-glass-picker-close" type="button" class="glass-picker-close-btn">Selesai</button>
+    </div>
+    <div id="glass-picker-search-wrap" class="glass-picker-search-wrap d-none">
+      <i class="bi bi-search glass-picker-search-icon"></i>
+      <input id="glass-picker-search" type="search" class="form-control form-control-sm glass-picker-search-input" placeholder="Cari..." autocomplete="off">
+    </div>
+    <div id="glass-picker-list" class="glass-picker-list" role="listbox"></div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="app.js"></script>

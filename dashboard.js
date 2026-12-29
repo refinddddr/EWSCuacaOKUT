@@ -26,29 +26,45 @@ function initDashboardModule() {
   if (!container) return;
 
   container.innerHTML =
-    '<div class="row g-3 mb-3">' +
+    '<div class="row g-2 g-sm-3 mb-3">' +
       '<div class="col-6 col-lg-3">' +
-        '<div class="stat-card stat-total">' +
-          '<div><div class="small text-muted fw-semibold">Total Titik Data</div><div id="dash-stat-total" class="stat-value text-dark">0</div><div id="dash-stat-kec" class="small text-muted">0 kecamatan</div></div>' +
-          '<div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-geo-alt-fill"></i></div>' +
+        '<div class="aw-widget aw-total">' +
+          '<div class="aw-widget-top">' +
+            '<span class="aw-widget-label">TOTAL DATA</span>' +
+            '<span class="aw-widget-icon"><i class="bi bi-geo-alt-fill"></i></span>' +
+          '</div>' +
+          '<div id="dash-stat-total" class="aw-widget-value">0</div>' +
+          '<div id="dash-stat-kec" class="aw-widget-sub">0 kecamatan</div>' +
         '</div>' +
       '</div>' +
       '<div class="col-6 col-lg-3">' +
-        '<div class="stat-card stat-normal">' +
-          '<div><div class="small text-muted fw-semibold">Normal</div><div id="dash-stat-normal" class="stat-value text-success">0</div><div class="small text-muted">Cerah / Berawan</div></div>' +
-          '<div class="stat-icon" style="background:var(--normal-bg);color:var(--normal);"><i class="bi bi-sun-fill"></i></div>' +
+        '<div class="aw-widget aw-normal">' +
+          '<div class="aw-widget-top">' +
+            '<span class="aw-widget-label">NORMAL</span>' +
+            '<span class="aw-widget-icon"><i class="bi bi-sun-fill"></i></span>' +
+          '</div>' +
+          '<div id="dash-stat-normal" class="aw-widget-value">0</div>' +
+          '<div class="aw-widget-sub">Cerah / Berawan</div>' +
         '</div>' +
       '</div>' +
       '<div class="col-6 col-lg-3">' +
-        '<div class="stat-card stat-waspada">' +
-          '<div><div class="small text-muted fw-semibold">Waspada Hujan</div><div id="dash-stat-waspada" class="stat-value" style="color:var(--waspada);">0</div><div class="small text-muted">Ringan / Sedang</div></div>' +
-          '<div class="stat-icon" style="background:var(--waspada-bg);color:var(--waspada);"><i class="bi bi-cloud-rain-fill"></i></div>' +
+        '<div class="aw-widget aw-waspada">' +
+          '<div class="aw-widget-top">' +
+            '<span class="aw-widget-label">WASPADA</span>' +
+            '<span class="aw-widget-icon"><i class="bi bi-cloud-rain-fill"></i></span>' +
+          '</div>' +
+          '<div id="dash-stat-waspada" class="aw-widget-value">0</div>' +
+          '<div class="aw-widget-sub">Ringan / Sedang</div>' +
         '</div>' +
       '</div>' +
       '<div class="col-6 col-lg-3">' +
-        '<div class="stat-card stat-siaga">' +
-          '<div><div class="small text-muted fw-semibold">Siaga / Ekstrem</div><div id="dash-stat-siaga" class="stat-value text-danger">0</div><div class="small text-muted">Lebat / Petir</div></div>' +
-          '<div class="stat-icon" style="background:var(--siaga-bg);color:var(--siaga);"><i class="bi bi-cloud-lightning-rain-fill"></i></div>' +
+        '<div class="aw-widget aw-siaga">' +
+          '<div class="aw-widget-top">' +
+            '<span class="aw-widget-label">SIAGA</span>' +
+            '<span class="aw-widget-icon"><i class="bi bi-cloud-lightning-rain-fill"></i></span>' +
+          '</div>' +
+          '<div id="dash-stat-siaga" class="aw-widget-value">0</div>' +
+          '<div class="aw-widget-sub">Lebat / Petir</div>' +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -65,15 +81,15 @@ function initDashboardModule() {
       '<div class="row g-2">' +
         '<div class="col-12 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Kecamatan</label>' +
-          '<select id="dash-filter-kec" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
+          '<select id="dash-filter-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
         '</div>' +
         '<div class="col-12 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Desa / Kelurahan</label>' +
-          '<select id="dash-filter-desa" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>' +
+          '<select id="dash-filter-desa" data-picker="1" data-picker-title="Pilih Desa / Kelurahan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>' +
         '</div>' +
         '<div class="col-6 col-md-4 col-lg-2">' +
           '<label class="form-label small fw-semibold mb-1">Slot Waktu</label>' +
-          '<select id="dash-filter-slot" class="form-select form-select-sm rounded-3">' +
+          '<select id="dash-filter-slot" data-picker="1" data-picker-title="Pilih Slot Waktu" class="form-select form-select-sm rounded-3">' +
             '<option value="all">Semua Slot</option>' +
             '<option value="Pagi">Pagi (06–11)</option>' +
             '<option value="Siang">Siang (12–15)</option>' +
@@ -83,7 +99,7 @@ function initDashboardModule() {
         '</div>' +
         '<div class="col-6 col-md-6 col-lg-2">' +
           '<label class="form-label small fw-semibold mb-1">Kategori Cuaca</label>' +
-          '<select id="dash-filter-status" class="form-select form-select-sm rounded-3">' +
+          '<select id="dash-filter-status" data-picker="1" data-picker-title="Pilih Kategori Cuaca" class="form-select form-select-sm rounded-3">' +
             '<option value="all">Semua Status</option>' +
             '<option value="Normal">Normal</option>' +
             '<option value="Waspada Hujan">Waspada Hujan</option>' +
@@ -92,7 +108,7 @@ function initDashboardModule() {
         '</div>' +
         '<div class="col-12 col-md-6 col-lg-2">' +
           '<label class="form-label small fw-semibold mb-1">Durasi Hujan</label>' +
-          '<select id="dash-filter-durasi" class="form-select form-select-sm rounded-3">' +
+          '<select id="dash-filter-durasi" data-picker="1" data-picker-title="Pilih Durasi Hujan" class="form-select form-select-sm rounded-3">' +
             '<option value="all">Semua Durasi</option>' +
             '<option value="1-2">1–2 jam</option>' +
             '<option value="3-5">3–5 jam</option>' +
@@ -139,6 +155,7 @@ function initDashboardModule() {
 
   initDashboardMap_();
   bindDashboardEvents_();
+  if (typeof enhanceGlassSelects === 'function') enhanceGlassSelects(container);
   renderDashboardFromCache();
 }
 
@@ -236,6 +253,7 @@ function bindDashboardEvents_() {
     slotEl.value = 'all';
     statusEl.value = 'all';
     durasiEl.value = 'all';
+    if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(document.getElementById('tab-dashboard'));
     renderDashboardFromCache();
   });
 
@@ -321,6 +339,7 @@ function locateUserByGps_() {
 
       populateDashboardKecOptions_();
       populateDashboardDesaOptions_();
+      if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(document.getElementById('tab-dashboard'));
       renderDashboardFromCache();
 
       if (DashboardState.map) {
@@ -365,6 +384,7 @@ function populateDashboardKecOptions_() {
   }
   kecEl.innerHTML = html;
   kecEl.value = list.indexOf(current) !== -1 ? current : 'all';
+  if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(kecEl);
 }
 
 function populateDashboardDesaOptions_() {
@@ -378,6 +398,7 @@ function populateDashboardDesaOptions_() {
   desaEl.innerHTML = html;
   const cur = DashboardState.filters.desa_kelurahan || 'all';
   desaEl.value = desaList.indexOf(cur) !== -1 ? cur : 'all';
+  if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(desaEl);
 }
 
 function getSelectedWilayah_() {

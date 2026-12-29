@@ -58,19 +58,19 @@ function initTabelModule() {
       '<div class="row g-2 mb-3">' +
         '<div class="col-6 col-md-4 col-lg-2">' +
           '<label class="form-label small fw-semibold mb-1">Tanggal</label>' +
-          '<select id="tbl-filter-tanggal" class="form-select form-select-sm rounded-3"><option value="all">Semua Tanggal</option></select>' +
+          '<select id="tbl-filter-tanggal" data-picker="1" data-picker-title="Pilih Tanggal" class="form-select form-select-sm rounded-3"><option value="all">Semua Tanggal</option></select>' +
         '</div>' +
         '<div class="col-6 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Kecamatan</label>' +
-          '<select id="tbl-filter-kec" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
+          '<select id="tbl-filter-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
         '</div>' +
         '<div class="col-6 col-md-4 col-lg-3">' +
           '<label class="form-label small fw-semibold mb-1">Desa / Kelurahan</label>' +
-          '<select id="tbl-filter-desa" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>' +
+          '<select id="tbl-filter-desa" data-picker="1" data-picker-title="Pilih Desa / Kelurahan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>' +
         '</div>' +
         '<div class="col-6 col-md-6 col-lg-2">' +
           '<label class="form-label small fw-semibold mb-1">Durasi Hujan</label>' +
-          '<select id="tbl-filter-durasi" class="form-select form-select-sm rounded-3">' +
+          '<select id="tbl-filter-durasi" data-picker="1" data-picker-title="Pilih Durasi Hujan" class="form-select form-select-sm rounded-3">' +
             '<option value="all">Semua Durasi</option>' +
             '<option value="1-2">1–2 jam</option>' +
             '<option value="3-5">3–5 jam</option>' +
@@ -128,6 +128,7 @@ function initTabelModule() {
     '</div>';
 
   bindTabelEvents_();
+  if (typeof enhanceGlassSelects === 'function') enhanceGlassSelects(container);
   updateSelectionBadges();
   renderTabelFromCache(true);
 }
@@ -252,6 +253,7 @@ function bindTabelEvents_() {
     document.getElementById('tbl-filter-desa').value = 'all';
     document.getElementById('tbl-filter-durasi').value = 'all';
     document.getElementById('tbl-filter-search').value = '';
+    if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(document.getElementById('tab-tabel'));
     renderTabelFromCache(true);
   });
 
@@ -282,6 +284,7 @@ function populateTabelDropdowns_() {
     });
     tglEl.innerHTML = html;
     tglEl.value = tanggalList.indexOf(TabelState.filters.tanggal) !== -1 ? TabelState.filters.tanggal : 'all';
+    if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(tglEl);
   }
   if (kecEl) {
     let html = '<option value="all">Semua Kecamatan (' + kecamatanList.length + ')</option>';
@@ -290,6 +293,7 @@ function populateTabelDropdowns_() {
     });
     kecEl.innerHTML = html;
     kecEl.value = kecamatanList.indexOf(TabelState.filters.kecamatan) !== -1 ? TabelState.filters.kecamatan : 'all';
+    if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(kecEl);
   }
   populateTabelDesaOptions_();
 }
@@ -305,6 +309,7 @@ function populateTabelDesaOptions_() {
   desaEl.innerHTML = html;
   const cur = TabelState.filters.desa_kelurahan || 'all';
   desaEl.value = desaList.indexOf(cur) !== -1 ? cur : 'all';
+  if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(desaEl);
 }
 
 function renderTabelFromCache(resetPage) {

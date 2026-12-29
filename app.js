@@ -42,6 +42,190 @@ function toggleTheme() {
   applyTheme(current === 'dark' ? 'light' : 'dark');
 }
 
+let activeGlassPickerSelect_ = null;
+let glassPickerBound_ = false;
+let glassPickerCloseTimer_ = null;
+
+function syncGlassSelectTrigger(selectEl) {
+  if (!selectEl) return;
+  const trigger = selectEl.nextElementSibling;
+  if (!trigger || !trigger.classList.contains('glass-select-trigger')) return;
+  const textEl = trigger.querySelector('.glass-select-trigger-text');
+  if (!textEl) return;
+  const selectedOption = selectEl.options && selectEl.selectedIndex >= 0
+    ? selectEl.options[selectEl.selectedIndex]
+    : null;
+  textEl.textContent = selectedOption ? selectedOption.textContent : 'Pilih...';
+}
+
+function syncAllGlassSelectTriggers(rootEl) {
+  const scope = rootEl || document;
+  scope.querySelectorAll('select[data-picker="1"]').forEach(function (sel) {
+    syncGlassSelectTrigger(sel);
+  });
+}
+
+function renderGlassPickerOptions_(selectEl, query) {
+  const listEl = document.getElementById('glass-picker-list');
+  if (!listEl || !selectEl) return;
+  const q = String(query || '').trim().toLowerCase();
+  const currentVal = selectEl.value;
+  const options = Array.prototype.slice.call(selectEl.options || []);
+  const matched = q
+    ? options.filter(function (opt) { return String(opt.textContent || '').toLowerCase().indexOf(q) !== -1; })
+    : options;
+
+  if (matched.length === 0) {
+    listEl.innerHTML = '<div class="glass-picker-empty">Opsi tidak ditemukan.</div>';
+    return;
+  }
+
+  let html = '';
+  for (let i = 0; i < matched.length; i++) {
+    const opt = matched[i];
+    const isActive = opt.value === currentVal;
+    html +=
+      '<button type="button" role="option" aria-selected="' + (isActive ? 'true' : 'false') + '" class="glass-picker-option' + (isActive ? ' active' : '') + '" data-value="' + escapeHtml(opt.value) + '">' +
+        '<span class="glass-picker-option-label">' + escapeHtml(opt.textContent) + '</span>' +
+        '<i class="bi bi-check-lg glass-picker-check" aria-hidden="true"></i>' +
+      '</button>';
+  }
+  listEl.innerHTML = html;
+
+  listEl.querySelectorAll('.glass-picker-option').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const val = btn.getAttribute('data-value');
+      if (activeGlassPickerSelect_) {
+        const changed = activeGlassPickerSelect_.value !== val;
+        activeGlassPickerSelect_.value = val;
+        syncGlassSelectTrigger(activeGlassPickerSelect_);
+        if (changed) {
+          activeGlassPickerSelect_.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      closeGlassPicker();
+    });
+  });
+}
+
+function bindGlassPickerOnce_() {
+  if (glassPickerBound_) return;
+  const backdrop = document.getElementById('glass-picker-backdrop');
+  const closeBtn = document.getElementById('btn-glass-picker-close');
+  const searchInput = document.getElementById('glass-picker-search');
+  if (!backdrop || !closeBtn || !searchInput) return;
+  glassPickerBound_ = true;
+
+  backdrop.addEventListener('click', closeGlassPicker);
+  closeBtn.addEventListener('click', closeGlassPicker);
+  searchInput.addEventListener('input', function () {
+    if (activeGlassPickerSelect_) {
+      renderGlassPickerOptions_(activeGlassPickerSelect_, searchInput.value);
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && activeGlassPickerSelect_) {
+      closeGlassPicker();
+    }
+  });
+}
+
+function openGlassPicker(selectEl) {
+  if (!selectEl) return;
+  bindGlassPickerOnce_();
+  const backdrop = document.getElementById('glass-picker-backdrop');
+  const sheet = document.getElementById('glass-picker-sheet');
+  const titleEl = document.getElementById('glass-picker-title');
+  const searchWrap = document.getElementById('glass-picker-search-wrap');
+  const searchInput = document.getElementById('glass-picker-search');
+  if (!backdrop || !sheet || !titleEl || !searchWrap || !searchInput) return;
+
+  if (glassPickerCloseTimer_) {
+    clearTimeout(glassPickerCloseTimer_);
+    glassPickerCloseTimer_ = null;
+  }
+
+  activeGlassPickerSelect_ = selectEl;
+  const title = selectEl.getAttribute('data-picker-title') || 'Pilih Opsi';
+  titleEl.textContent = title;
+
+  const needsSearch = selectEl.getAttribute('data-picker-search') === '1' || (selectEl.options && selectEl.options.length > 8);
+  searchWrap.classList.toggle('d-none', !needsSearch);
+  searchInput.value = '';
+  searchInput.placeholder = 'Cari ' + title.replace(/^Pilih\s+/i, '').toLowerCase() + '...';
+
+  renderGlassPickerOptions_(selectEl, '');
+
+  backdrop.classList.remove('d-none');
+  sheet.classList.remove('d-none');
+  document.body.classList.add('glass-picker-open');
+
+  requestAnimationFrame(function () {
+    backdrop.classList.add('show');
+    sheet.classList.add('show');
+    const activeItem = sheet.querySelector('.glass-picker-option.active');
+    if (activeItem && typeof activeItem.scrollIntoView === 'function') {
+      activeItem.scrollIntoView({ block: 'center' });
+    }
+  });
+}
+
+function closeGlassPicker() {
+  const backdrop = document.getElementById('glass-picker-backdrop');
+  const sheet = document.getElementById('glass-picker-sheet');
+  if (!backdrop || !sheet) return;
+  backdrop.classList.remove('show');
+  sheet.classList.remove('show');
+  document.body.classList.remove('glass-picker-open');
+  activeGlassPickerSelect_ = null;
+
+  if (glassPickerCloseTimer_) clearTimeout(glassPickerCloseTimer_);
+  glassPickerCloseTimer_ = setTimeout(function () {
+    backdrop.classList.add('d-none');
+    sheet.classList.add('d-none');
+    glassPickerCloseTimer_ = null;
+  }, 280);
+}
+
+function enhanceGlassSelects(rootEl) {
+  bindGlassPickerOnce_();
+  const scope = rootEl || document;
+  scope.querySelectorAll('select[data-picker="1"]').forEach(function (sel) {
+    if (sel.getAttribute('data-picker-ready') === '1') {
+      syncGlassSelectTrigger(sel);
+      return;
+    }
+    sel.setAttribute('data-picker-ready', '1');
+    sel.classList.add('glass-native-select');
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'glass-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.innerHTML =
+      '<span class="glass-select-trigger-text"></span>' +
+      '<i class="bi bi-chevron-expand glass-select-trigger-icon" aria-hidden="true"></i>';
+
+    trigger.addEventListener('click', function () {
+      if (!sel.disabled) openGlassPicker(sel);
+    });
+
+    sel.parentNode.insertBefore(trigger, sel.nextSibling);
+    sel.addEventListener('change', function () {
+      syncGlassSelectTrigger(sel);
+    });
+
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(function () {
+        syncGlassSelectTrigger(sel);
+      });
+      obs.observe(sel, { childList: true });
+    }
+
+    syncGlassSelectTrigger(sel);
+  });
+}
+
 window.AppState = {
   apiUrl: API_BASE_URL,
   user: null,
