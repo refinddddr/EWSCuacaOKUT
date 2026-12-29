@@ -790,6 +790,21 @@ async function generateStoryWaSlides_() {
     const summary = summarizeLocalRows(rows);
     const tanggalStr = rows[0] ? formatTanggalIndo(rows[0].tanggal) : formatTanggalIndo(getTodayIsoWib());
 
+    const coordMap = window.AppState.coordMap || {};
+    const markerByAdm4 = {};
+    const sevRank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
+    rows.forEach(function (r) {
+      const c = coordMap[r.kode_adm4] || { lat: r.lat, lng: r.lng };
+      if (c.lat == null || c.lng == null) return;
+      const existing = markerByAdm4[r.kode_adm4];
+      if (!existing || (sevRank[r.status_cuaca] || 0) >= (sevRank[existing.status_cuaca] || 0)) {
+        markerByAdm4[r.kode_adm4] = Object.assign({}, r, { lat: c.lat, lng: c.lng });
+      }
+    });
+    const selectedMarkers = Object.keys(markerByAdm4).map(function (k) {
+      return markerByAdm4[k];
+    });
+
     let mapDataUrl = '';
     if (typeof window.captureDashboardMapDataUrl === 'function') {
       mapDataUrl = await window.captureDashboardMapDataUrl({
@@ -797,9 +812,8 @@ async function generateStoryWaSlides_() {
         height: 360,
         dpr: 1,
         withFooter: false,
-        markers: (typeof DashboardState !== 'undefined' && DashboardState.visibleVillageMarkers && DashboardState.visibleVillageMarkers.length > 0)
-          ? DashboardState.visibleVillageMarkers
-          : rows
+        overrideMarkersOnly: selectedMarkers.length > 0,
+        markers: selectedMarkers
       });
     }
     const mapImg = await loadImageEl_(mapDataUrl);

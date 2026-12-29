@@ -19,6 +19,7 @@ window.AppState = {
   kecDesaMap: {},
   tanggalList: [],
   allWeatherRows: [],
+  cuaca: [],
   lastUpdated: '',
   dataReady: false,
   dataLoading: false,
@@ -308,8 +309,21 @@ function hydrateBootstrapBundle(bundle) {
     ? bundle.tanggal_list.slice().sort()
     : Object.keys(tanggalSet).sort();
   window.AppState.allWeatherRows = rows;
+  window.AppState.cuaca = rows;
   window.AppState.lastUpdated = bundle.last_updated || '';
   window.AppState.dataReady = true;
+
+  if (window.AppState.selectedMap && window.AppState.selectedMap.size > 0) {
+    const freshByKey = {};
+    for (let i = 0; i < rows.length; i++) {
+      freshByKey[getRowKey(rows[i])] = rows[i];
+    }
+    window.AppState.selectedMap.forEach(function (val, key) {
+      if (freshByKey[key]) {
+        window.AppState.selectedMap.set(key, freshByKey[key]);
+      }
+    });
+  }
 
   updateTopbarTimestamp(window.AppState.lastUpdated);
 }
@@ -383,6 +397,9 @@ async function fetchBootstrapData(forceRefresh) {
 
   window.AppState.dataLoading = true;
   setSyncPill(true, 'Memuat data...');
+  if (forceRefresh) {
+    localStorage.removeItem(STORAGE_KEY_DATA);
+  }
 
   const promise = apiRequest('get_bootstrap', {}, { skipAuth: false })
     .then(function (res) {
@@ -743,6 +760,7 @@ async function syncBmkgNow() {
   if (btn) btn.disabled = true;
   setSyncPill(true, 'Sinkron BMKG...');
   try {
+    localStorage.removeItem(STORAGE_KEY_DATA);
     const res = await apiRequest('sync_cache', {}, {
       busy: true,
       busyMessage: 'Menarik prakiraan cuaca BMKG untuk 312 desa...'
@@ -755,6 +773,9 @@ async function syncBmkgNow() {
     } else {
       showToast('Sinkronisasi BMKG selesai (' + (st.last_row_count || 0) + ' baris data).', 'success');
     }
+    localStorage.removeItem(STORAGE_KEY_DATA);
+    window.AppState.allWeatherRows = [];
+    window.AppState.cuaca = [];
     await fetchBootstrapData(true);
   } catch (err) {
     showToast(err.message, 'error');

@@ -42,7 +42,7 @@
             <span id="topbar-sync-pill" class="badge rounded-pill topbar-sync-pill d-none">
               <span class="spinner-border spinner-border-sm me-1" role="status"></span><span>Sinkronisasi...</span>
             </span>
-            <span id="topbar-updated" class="badge rounded-pill topbar-meta d-none d-lg-inline-flex align-items-center gap-1">
+            <span id="topbar-updated" class="badge rounded-pill topbar-meta d-inline-flex align-items-center gap-1">
               <i class="bi bi-clock"></i><span>Belum ada data</span>
             </span>
             <button id="btn-sync-bmkg" class="btn btn-sm btn-outline-light rounded-pill d-inline-flex align-items-center gap-1" type="button" title="Sinkronisasi BMKG">
@@ -183,6 +183,63 @@
               Nanti Saja
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-admin-user" tabindex="-1" aria-labelledby="modal-admin-user-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header border-0 bg-dark text-white py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-people-fill text-info fs-5"></i>
+            <h2 class="modal-title h6 fw-extrabold mb-0" id="modal-admin-user-title">Tambah Akun</h2>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-4">
+          <form id="form-admin-user">
+            <input id="admin-u-mode" type="hidden" value="create">
+            <input id="admin-u-target-pin" type="hidden" value="">
+            <div class="mb-2">
+              <label for="admin-u-pin" class="form-label small fw-semibold mb-1">PIN 4 Digit</label>
+              <input id="admin-u-pin" type="text" inputmode="numeric" maxlength="4" class="form-control form-control-sm rounded-3" placeholder="Kosongkan untuk auto-generate">
+              <div id="admin-u-pin-hint" class="form-text small">Kosongkan saat tambah baru agar PIN dibuat acak otomatis.</div>
+            </div>
+            <div class="mb-2">
+              <label for="admin-u-nama" class="form-label small fw-semibold mb-1">Nama Lengkap &amp; Gelar</label>
+              <input id="admin-u-nama" type="text" class="form-control form-control-sm rounded-3" placeholder="Contoh: Refin Dragus Pratama, S.T" required>
+            </div>
+            <div class="mb-2">
+              <label for="admin-u-nip" class="form-label small fw-semibold mb-1">NIP (18 Digit)</label>
+              <input id="admin-u-nip" type="text" inputmode="numeric" maxlength="18" class="form-control form-control-sm rounded-3" placeholder="18 digit angka tanpa spasi" required>
+            </div>
+            <div class="row g-2 mb-2">
+              <div class="col-12 col-sm-6">
+                <label for="admin-u-jabatan" class="form-label small fw-semibold mb-1">Jabatan</label>
+                <input id="admin-u-jabatan" type="text" class="form-control form-control-sm rounded-3" placeholder="Jabatan pelapor">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="admin-u-unit" class="form-label small fw-semibold mb-1">Unit Kerja / Instansi</label>
+                <input id="admin-u-unit" type="text" class="form-control form-control-sm rounded-3" placeholder="Unit kerja">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label id="admin-u-pw-label" for="admin-u-pw" class="form-label small fw-semibold mb-1">Password Pemulihan (opsional, min. 4 karakter)</label>
+              <div class="input-group input-group-sm">
+                <input id="admin-u-pw" type="password" class="form-control rounded-start-3" placeholder="Isi untuk mengatur/reset password" autocomplete="new-password">
+                <button id="btn-toggle-admin-pw" type="button" class="btn btn-outline-secondary rounded-end-3" aria-label="Tampilkan password">
+                  <i class="bi bi-eye"></i>
+                </button>
+              </div>
+            </div>
+            <div id="admin-u-error" class="alert alert-danger py-2 small d-none"></div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Batal</button>
+              <button id="btn-admin-u-submit" type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">Simpan</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
