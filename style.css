@@ -1800,6 +1800,25 @@ body.glass-picker-open {
   background: #dc2626;
 }
 
+.legend-toggle-btn.is-batas {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+.legend-toggle-btn.is-batas .legend-dot {
+  background: #93c5fd;
+}
+
+.legend-toggle-btn.is-batas.is-off {
+  color: #1e3a8a;
+  border-color: #93c5fd;
+}
+
+.legend-toggle-btn.is-batas.is-off .legend-dot {
+  background: #1e3a8a;
+}
+
 .map-toolbar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2030,8 +2049,14 @@ body.glass-picker-open {
 
 @media (max-width: 767.98px) {
   .legend-toggle-btn {
-    padding: 0.22rem 0.48rem;
-    font-size: 0.67rem;
+    padding: 0.22rem 0.44rem;
+    font-size: 0.65rem;
+    gap: 0.24rem;
+  }
+
+  .legend-toggle-bar {
+    gap: 0.24rem;
+    flex-wrap: wrap;
   }
 
   .bottom-sheet-modal.fade .modal-dialog {

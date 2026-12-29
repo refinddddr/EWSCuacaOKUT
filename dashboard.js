@@ -33,13 +33,17 @@ const DashboardState = {
   map: null,
   activeBasemap: 'osm',
   baseLayers: {},
-  markersNormalLayer: null,
-  markersWaspadaLayer: null,
-  markersSiagaLayer: null,
-  legendVisible: {
-    'Normal': false,
-    'Waspada Hujan': true,
-    'Siaga/Ekstrem': true
+  layerNormal: null,
+  layerWaspada: null,
+  layerSiaga: null,
+  batasLayer: null,
+  batasGeoJson: null,
+  batasAvailable: false,
+  batasVisible: true,
+  mapLayerActive: {
+    normal: false,
+    waspada: true,
+    siaga: true
   },
   gpsLayer: null,
   userGps: null,
@@ -54,6 +58,7 @@ const DashboardState = {
   },
   activeHourlyDesa: '',
   rows: [],
+  mapSourceRows: [],
   visibleVillageMarkers: [],
   fallbackTriedCodes: new Set(),
   fallbackPendingCode: '',
@@ -182,14 +187,17 @@ function initDashboardModule() {
         '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</div>' +
         '<div class="d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-2">' +
           '<div class="legend-toggle-bar" role="group" aria-label="Filter lapisan legenda peta">' +
-            '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-status="Normal" aria-pressed="false">' +
+            '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-layer="normal" aria-pressed="false">' +
               '<span class="legend-dot"></span><span>Normal</span>' +
             '</button>' +
-            '<button id="legend-toggle-waspada" type="button" class="legend-toggle-btn is-waspada" data-status="Waspada Hujan" aria-pressed="true">' +
+            '<button id="legend-toggle-waspada" type="button" class="legend-toggle-btn is-waspada" data-layer="waspada" aria-pressed="true">' +
               '<span class="legend-dot"></span><span>Waspada</span>' +
             '</button>' +
-            '<button id="legend-toggle-siaga" type="button" class="legend-toggle-btn is-siaga" data-status="Siaga/Ekstrem" aria-pressed="true">' +
+            '<button id="legend-toggle-siaga" type="button" class="legend-toggle-btn is-siaga" data-layer="siaga" aria-pressed="true">' +
               '<span class="legend-dot"></span><span>Siaga</span>' +
+            '</button>' +
+            '<button id="legend-toggle-batas" type="button" class="legend-toggle-btn is-batas d-none" aria-pressed="true">' +
+              '<span class="legend-dot"></span><span>Batas</span>' +
             '</button>' +
           '</div>' +
           '<button id="dash-btn-download-map" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">' +
@@ -216,6 +224,9 @@ function initDashboardMap_() {
   }).setView([-4.12, 104.58], 10);
   DashboardState.map = map;
 
+  const paneBatas = map.createPane('paneBatas');
+  paneBatas.style.zIndex = '350';
+  paneBatas.style.pointerEvents = 'none';
   const paneNormal = map.createPane('paneNormal');
   paneNormal.style.zIndex = '410';
   const paneWaspada = map.createPane('paneWaspada');
@@ -236,12 +247,56 @@ function initDashboardMap_() {
   });
   DashboardState.baseLayers[DashboardState.activeBasemap].addTo(map);
 
-  DashboardState.markersNormalLayer = L.layerGroup().addTo(map);
-  DashboardState.markersWaspadaLayer = L.layerGroup().addTo(map);
-  DashboardState.markersSiagaLayer = L.layerGroup().addTo(map);
+  DashboardState.layerNormal = L.layerGroup().addTo(map);
+  DashboardState.layerWaspada = L.layerGroup().addTo(map);
+  DashboardState.layerSiaga = L.layerGroup().addTo(map);
   DashboardState.gpsLayer = L.layerGroup().addTo(map);
 
   addBasemapSwitcherControl_(map);
+  loadBatasWilayahLayer_();
+}
+
+function getBatasStyle_(feature) {
+  const isDark = DashboardState.activeBasemap === 'dark';
+  const isKab = feature && feature.properties && feature.properties.tipe === 'kabupaten';
+  return {
+    color: isDark ? '#93c5fd' : '#1e3a8a',
+    weight: isKab ? 2.4 : 1.8,
+    opacity: isKab ? 0.85 : 0.72,
+    dashArray: isKab ? '' : '4 3',
+    fillOpacity: 0,
+    interactive: false
+  };
+}
+
+async function loadBatasWilayahLayer_() {
+  if (!DashboardState.map) return;
+  try {
+    const res = await fetch('./data/batas_okut.geojson');
+    if (!res.ok) return;
+    const geojson = await res.json();
+    if (!geojson || geojson.type !== 'FeatureCollection' || !Array.isArray(geojson.features) || geojson.features.length === 0) {
+      return;
+    }
+    DashboardState.batasGeoJson = geojson;
+    DashboardState.batasAvailable = true;
+    DashboardState.batasLayer = L.geoJSON(geojson, {
+      pane: 'paneBatas',
+      interactive: false,
+      style: getBatasStyle_
+    });
+    if (DashboardState.batasVisible) {
+      DashboardState.batasLayer.addTo(DashboardState.map);
+    }
+    const batasBtn = document.getElementById('legend-toggle-batas');
+    if (batasBtn) {
+      batasBtn.classList.remove('d-none');
+      batasBtn.classList.toggle('is-off', !DashboardState.batasVisible);
+      batasBtn.setAttribute('aria-pressed', DashboardState.batasVisible ? 'true' : 'false');
+    }
+  } catch (err) {
+    DashboardState.batasAvailable = false;
+  }
 }
 
 function addBasemapSwitcherControl_(map) {
@@ -284,6 +339,9 @@ function addBasemapSwitcherControl_(map) {
             DashboardState.activeBasemap = nextKey;
             DashboardState.baseLayers[nextKey].addTo(map);
             activeLabel.textContent = BASEMAP_DEFS[nextKey].label;
+            if (DashboardState.batasLayer) {
+              DashboardState.batasLayer.setStyle(getBatasStyle_);
+            }
           }
           wrap.querySelectorAll('.basemap-option').forEach(function (b) {
             const isAct = b.getAttribute('data-basemap') === DashboardState.activeBasemap;
@@ -359,7 +417,18 @@ function bindDashboardEvents_() {
   });
 
   statusEl.addEventListener('change', function () {
-    DashboardState.filters.status_cuaca = statusEl.value;
+    const val = statusEl.value;
+    DashboardState.filters.status_cuaca = val;
+    if (val === 'Siaga/Ekstrem') {
+      DashboardState.mapLayerActive = { normal: false, waspada: false, siaga: true };
+    } else if (val === 'Waspada Hujan') {
+      DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: false };
+    } else if (val === 'Normal') {
+      DashboardState.mapLayerActive = { normal: true, waspada: false, siaga: false };
+    } else {
+      DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: true };
+    }
+    syncLegendToggleButtons_();
     renderDashboardFromCache();
   });
 
@@ -380,6 +449,7 @@ function bindDashboardEvents_() {
       status_cuaca: 'all',
       durasi_filter: 'all'
     };
+    DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: true };
     DashboardState.activeHourlyDesa = '';
     DashboardState.userGps = null;
     if (DashboardState.gpsLayer) DashboardState.gpsLayer.clearLayers();
@@ -389,6 +459,7 @@ function bindDashboardEvents_() {
     slotEl.value = 'all';
     statusEl.value = 'all';
     durasiEl.value = 'all';
+    syncLegendToggleButtons_();
     if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(document.getElementById('tab-dashboard'));
     renderDashboardFromCache();
   });
@@ -403,14 +474,29 @@ function bindDashboardEvents_() {
 
   document.getElementById('dash-btn-download-map').addEventListener('click', openExportMapSheet_);
 
-  document.querySelectorAll('.legend-toggle-btn').forEach(function (btn) {
+  document.querySelectorAll('.legend-toggle-btn[data-layer]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      const status = btn.getAttribute('data-status');
-      DashboardState.legendVisible[status] = !DashboardState.legendVisible[status];
+      const layerKey = btn.getAttribute('data-layer');
+      DashboardState.mapLayerActive[layerKey] = !DashboardState.mapLayerActive[layerKey];
       syncLegendToggleButtons_();
-      renderDashboardMapMarkers_(DashboardState.rows);
+      renderMap();
     });
   });
+
+  const batasBtn = document.getElementById('legend-toggle-batas');
+  if (batasBtn) {
+    batasBtn.addEventListener('click', function () {
+      if (!DashboardState.batasLayer || !DashboardState.map) return;
+      DashboardState.batasVisible = !DashboardState.batasVisible;
+      if (DashboardState.batasVisible) {
+        DashboardState.batasLayer.addTo(DashboardState.map);
+      } else {
+        DashboardState.map.removeLayer(DashboardState.batasLayer);
+      }
+      batasBtn.classList.toggle('is-off', !DashboardState.batasVisible);
+      batasBtn.setAttribute('aria-pressed', DashboardState.batasVisible ? 'true' : 'false');
+    });
+  }
 
   bindExportMapModalOnce_();
 }
@@ -448,11 +534,10 @@ function openExportMapSheet_() {
   const modalEl = document.getElementById('modal-export-map');
   if (!modalEl) return;
   const activeRows = getActiveMapExportRows_();
-  const activeLayers = Object.keys(DashboardState.legendVisible).filter(function (k) {
-    return DashboardState.legendVisible[k];
-  }).map(function (k) {
-    return k === 'Waspada Hujan' ? 'Waspada' : (k === 'Siaga/Ekstrem' ? 'Siaga' : 'Normal');
-  });
+  const activeLayers = [];
+  if (DashboardState.mapLayerActive.normal) activeLayers.push('Normal');
+  if (DashboardState.mapLayerActive.waspada) activeLayers.push('Waspada');
+  if (DashboardState.mapLayerActive.siaga) activeLayers.push('Siaga');
   const sumEl = document.getElementById('export-map-summary');
   if (sumEl) {
     sumEl.textContent = activeRows.length + ' titik aktif · Lapisan: ' + (activeLayers.length > 0 ? activeLayers.join(', ') : 'Tidak ada');
@@ -461,9 +546,9 @@ function openExportMapSheet_() {
 }
 
 function syncLegendToggleButtons_() {
-  document.querySelectorAll('.legend-toggle-btn').forEach(function (btn) {
-    const status = btn.getAttribute('data-status');
-    const isOn = Boolean(DashboardState.legendVisible[status]);
+  document.querySelectorAll('.legend-toggle-btn[data-layer]').forEach(function (btn) {
+    const layerKey = btn.getAttribute('data-layer');
+    const isOn = Boolean(DashboardState.mapLayerActive[layerKey]);
     btn.classList.toggle('is-off', !isOn);
     btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
   });
@@ -707,11 +792,12 @@ function renderDashboardFromCache() {
   }
 
   DashboardState.rows = filtered;
+  DashboardState.mapSourceRows = filterLocalRows(Object.assign({}, DashboardState.filters, { status_cuaca: 'all' }));
 
   renderDashboardSummary_(summarizeLocalRows(filtered));
   renderDashboardDayStrip_(tanggalList, DashboardState.filters.tanggal, selectedWilayah, villageMissingInCache);
   renderDashboardHourlyStrip_(filtered, selectedWilayah, villageMissingInCache);
-  renderDashboardMapMarkers_(filtered);
+  renderMap();
 }
 
 function renderDashboardSkeleton_() {
@@ -761,25 +847,32 @@ function getActiveVillageMarkers_(rows) {
   });
 }
 
+function isStatusLayerActive_(statusCuaca) {
+  if (statusCuaca === 'Siaga/Ekstrem') return Boolean(DashboardState.mapLayerActive.siaga);
+  if (statusCuaca === 'Waspada Hujan') return Boolean(DashboardState.mapLayerActive.waspada);
+  return Boolean(DashboardState.mapLayerActive.normal);
+}
+
 function getActiveMapExportRows_() {
-  return (DashboardState.rows || []).filter(function (r) {
-    return Boolean(DashboardState.legendVisible[r.status_cuaca]);
+  return (DashboardState.mapSourceRows || []).filter(function (r) {
+    return isStatusLayerActive_(r.status_cuaca);
   });
 }
 
-function renderDashboardMapMarkers_(rows) {
-  if (!DashboardState.map || !DashboardState.markersNormalLayer) return;
-  DashboardState.markersNormalLayer.clearLayers();
-  DashboardState.markersWaspadaLayer.clearLayers();
-  DashboardState.markersSiagaLayer.clearLayers();
+function renderMap() {
+  if (!DashboardState.map || !DashboardState.layerNormal) return;
+  DashboardState.layerNormal.clearLayers();
+  DashboardState.layerWaspada.clearLayers();
+  DashboardState.layerSiaga.clearLayers();
 
-  const allVillageMarkers = getActiveVillageMarkers_(rows);
+  const sourceRows = DashboardState.mapSourceRows || [];
+  const allVillageMarkers = getActiveVillageMarkers_(sourceRows);
   const visibleMarkers = [];
   const bounds = [];
 
   for (let i = 0; i < allVillageMarkers.length; i++) {
     const r = allVillageMarkers[i];
-    if (!DashboardState.legendVisible[r.status_cuaca]) continue;
+    if (!isStatusLayerActive_(r.status_cuaca)) continue;
     visibleMarkers.push(r);
 
     const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
@@ -788,8 +881,8 @@ function renderDashboardMapMarkers_(rows) {
     const radius = isSiaga ? 9 : (isWaspada ? 7.5 : 5.5);
     const pane = isSiaga ? 'paneSiaga' : (isWaspada ? 'paneWaspada' : 'paneNormal');
     const layerTarget = isSiaga
-      ? DashboardState.markersSiagaLayer
-      : (isWaspada ? DashboardState.markersWaspadaLayer : DashboardState.markersNormalLayer);
+      ? DashboardState.layerSiaga
+      : (isWaspada ? DashboardState.layerWaspada : DashboardState.layerNormal);
 
     const marker = L.circleMarker([r.lat, r.lng], {
       pane: pane,
@@ -834,11 +927,15 @@ function renderDashboardMapMarkers_(rows) {
     }
     if (infoEl) {
       infoEl.textContent = allVillageMarkers.length > 0
-        ? 'Semua lapisan marker sedang dinonaktifkan pada legenda.'
-        : (rows.length === 0 ? 'Belum ada data prakiraan cuaca untuk filter ini.' : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.');
+        ? 'Tidak ada titik pada lapisan legenda yang sedang aktif.'
+        : (sourceRows.length === 0 ? 'Belum ada data prakiraan cuaca untuk filter ini.' : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.');
     }
   }
   setTimeout(refreshDashboardMapSize, 100);
+}
+
+function renderDashboardMapMarkers_() {
+  renderMap();
 }
 
 function focusHourlyDesa(kec, desa, kodeAdm4) {
@@ -1146,6 +1243,41 @@ async function captureDashboardMapDataUrl(options) {
   ctx.beginPath();
   ctx.rect(0, 0, width, height);
   ctx.clip();
+
+  if (DashboardState.batasVisible && DashboardState.batasGeoJson && Array.isArray(DashboardState.batasGeoJson.features)) {
+    const isDark = DashboardState.activeBasemap === 'dark';
+    const strokeCol = isDark ? '#93c5fd' : '#1e3a8a';
+    const drawRing = function (ring) {
+      if (!Array.isArray(ring) || ring.length < 2) return;
+      ctx.beginPath();
+      for (let k = 0; k < ring.length; k++) {
+        const pt = latLngToWorldPx_(ring[k][1], ring[k][0], zoom);
+        const rx = pt.x - topLeftX;
+        const ry = pt.y - topLeftY;
+        if (k === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+    };
+    DashboardState.batasGeoJson.features.forEach(function (feat) {
+      const g = feat.geometry;
+      if (!g || !g.coordinates) return;
+      const isKab = feat.properties && feat.properties.tipe === 'kabupaten';
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = isKab ? 2.2 : 1.5;
+      ctx.globalAlpha = isKab ? 0.85 : 0.72;
+      ctx.setLineDash(isKab ? [] : [4, 3]);
+      if (g.type === 'Polygon') {
+        g.coordinates.forEach(drawRing);
+      } else if (g.type === 'MultiPolygon') {
+        g.coordinates.forEach(function (poly) {
+          poly.forEach(drawRing);
+        });
+      }
+    });
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
 
   (markers || []).forEach(function (r) {
     if (r.lat == null || r.lng == null) return;
