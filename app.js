@@ -896,6 +896,95 @@ function updateSelectionBadges() {
   }
 }
 
+function isDesktopFinePointer_() {
+  return Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+}
+
+function bindMagneticButton(el, maxOffset) {
+  if (!el || el.dataset.magneticBound === '1') return;
+  el.classList.add('magnetic-btn');
+  if (!isDesktopFinePointer_()) return;
+  el.dataset.magneticBound = '1';
+  const offset = typeof maxOffset === 'number' ? maxOffset : 5;
+
+  el.addEventListener('mousemove', function (e) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const rx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ry = (e.clientY - rect.top) / rect.height - 0.5;
+    const tx = Math.max(-offset, Math.min(offset, rx * offset * 2));
+    const ty = Math.max(-offset, Math.min(offset, ry * offset * 2));
+    el.style.transition = 'transform 80ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = 'translate3d(' + tx.toFixed(2) + 'px, ' + ty.toFixed(2) + 'px, 0)';
+  });
+
+  el.addEventListener('mouseleave', function () {
+    el.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
+    el.style.transform = '';
+  });
+}
+
+function applyTiltCard(el, maxAngle) {
+  if (!el || el.dataset.tiltBound === '1') return;
+  el.classList.add('tilt-card');
+  if (!isDesktopFinePointer_()) return;
+  el.dataset.tiltBound = '1';
+  const angle = typeof maxAngle === 'number' ? maxAngle : 4;
+
+  el.addEventListener('mousemove', function (e) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const px = (e.clientX - rect.left) / rect.width;
+    const py = (e.clientY - rect.top) / rect.height;
+    const rotY = (px - 0.5) * angle * 2;
+    const rotX = (0.5 - py) * angle * 2;
+    el.style.transition = 'transform 90ms ease-out';
+    el.style.transform = 'perspective(800px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+  });
+
+  el.addEventListener('mouseleave', function () {
+    el.style.transition = 'transform 250ms ease-out';
+    el.style.transform = '';
+  });
+}
+
+function initInteractiveEffects(rootEl) {
+  const scope = rootEl || document;
+  scope.querySelectorAll('.magnetic-btn, #btn-laporan-actions, #dash-btn-download-map, #btn-load-bulanan, #btn-tabel-filter, #btn-filter-tabel, [data-magnetic="1"]').forEach(function (btn) {
+    bindMagneticButton(btn, 5);
+  });
+  scope.querySelectorAll('#tab-dashboard .aw-widget, #tab-laporan .aw-widget').forEach(function (card) {
+    applyTiltCard(card, 4);
+  });
+  scope.querySelectorAll('#tab-laporan .story-slide-card').forEach(function (card) {
+    applyTiltCard(card, 5);
+  });
+}
+
+window.bindMagneticButton = bindMagneticButton;
+window.applyTiltCard = applyTiltCard;
+window.initInteractiveEffects = initInteractiveEffects;
+
+let stickyHeaderScrollBound_ = false;
+function bindStickyHeaderScroll_() {
+  if (stickyHeaderScrollBound_) return;
+  const header = document.querySelector('.app-topbar');
+  if (!header) return;
+  stickyHeaderScrollBound_ = true;
+  let ticking = false;
+  const update = function () {
+    header.classList.toggle('is-scrolled', window.scrollY > 24);
+    ticking = false;
+  };
+  window.addEventListener('scroll', function () {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+  }, { passive: true });
+  update();
+}
+
 function switchTab(tabName) {
   window.AppState.activeTab = tabName;
   document.querySelectorAll('.app-tab-pane').forEach(function (p) {
@@ -930,6 +1019,9 @@ function switchTab(tabName) {
       renderAkunFormValues();
     }
   }
+
+  initInteractiveEffects(document.getElementById('tab-' + tabName));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function enterApp(user, options) {
@@ -1009,6 +1101,8 @@ async function syncBmkgNow() {
 
 document.addEventListener('DOMContentLoaded', async function () {
   applyTheme(getSavedTheme());
+  bindStickyHeaderScroll_();
+  initInteractiveEffects(document);
   const themeBtn = document.getElementById('btn-theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 

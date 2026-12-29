@@ -1,7 +1,10 @@
 const LaporanState = {
   bulananRows: [],
   bulananSummary: null,
-  slides: []
+  slides: [],
+  activeSegment: 'harian',
+  actionsModalBound: false,
+  revealObserver: null
 };
 
 function initLaporanModule() {
@@ -24,51 +27,86 @@ function initLaporanModule() {
   }
 
   container.innerHTML =
-    '<ul class="nav nav-pills gap-2 mb-3" role="tablist">' +
-      '<li class="nav-item"><button class="nav-link active rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#lap-harian" type="button"><i class="bi bi-calendar-day me-1"></i>Laporan Harian</button></li>' +
-      '<li class="nav-item"><button class="nav-link rounded-pill fw-bold" data-bs-toggle="pill" data-bs-target="#lap-bulanan" type="button"><i class="bi bi-calendar-month me-1"></i>Laporan Bulanan (e-Kinerja)</button></li>' +
-    '</ul>' +
+    '<div class="lap-segmented-control mb-3" role="tablist" aria-label="Jenis laporan">' +
+      '<span id="lap-segment-indicator" class="segment-indicator" aria-hidden="true"></span>' +
+      '<button id="seg-btn-harian" type="button" class="segment-btn active" role="tab" aria-selected="true" data-segment="harian">Harian</button>' +
+      '<button id="seg-btn-bulanan" type="button" class="segment-btn" role="tab" aria-selected="false" data-segment="bulanan">Bulanan</button>' +
+    '</div>' +
 
     '<div class="tab-content">' +
-      '<div class="tab-pane fade show active" id="lap-harian">' +
+      '<div class="tab-pane fade show active" id="lap-harian" role="tabpanel">' +
         '<div id="lap-harian-empty" class="panel-card p-4 text-center d-none">' +
           '<i class="bi bi-inbox fs-1 text-muted"></i>' +
-          '<h3 class="h6 fw-bold mt-2">Belum ada data cuaca dipilih</h3>' +
+          '<h3 class="mt-2 mb-1">Belum ada data cuaca dipilih</h3>' +
           '<p class="small text-muted mb-3">Silakan pilih desa/jam terlebih dahulu dari Tab 2 (Tabel Laporan).</p>' +
-          '<button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="switchTab(\'tabel\')"><i class="bi bi-table me-1"></i>Buka Tabel Laporan</button>' +
+          '<button type="button" class="btn btn-primary btn-sm rounded-pill px-3 magnetic-btn" onclick="switchTab(\'tabel\')"><i class="bi bi-table me-1"></i>Buka Tabel Laporan</button>' +
         '</div>' +
 
         '<div id="lap-harian-content">' +
-          '<div class="row g-2 mb-3">' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-total py-2 px-3"><div><div class="small text-muted fw-semibold">Terpilih</div><div id="lap-h-total" class="fw-extrabold fs-4">0</div></div><div class="stat-icon bg-primary-subtle text-primary" style="width:36px;height:36px;font-size:1rem;"><i class="bi bi-check2-square"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-normal py-2 px-3"><div><div class="small text-muted fw-semibold">Normal</div><div id="lap-h-normal" class="fw-extrabold fs-4 text-success">0</div></div><div class="stat-icon" style="background:var(--normal-bg);color:var(--normal);width:36px;height:36px;font-size:1rem;"><i class="bi bi-sun-fill"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-waspada py-2 px-3"><div><div class="small text-muted fw-semibold">Waspada Hujan</div><div id="lap-h-waspada" class="fw-extrabold fs-4" style="color:var(--waspada);">0</div></div><div class="stat-icon" style="background:var(--waspada-bg);color:var(--waspada);width:36px;height:36px;font-size:1rem;"><i class="bi bi-cloud-rain-fill"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-siaga py-2 px-3"><div><div class="small text-muted fw-semibold">Siaga / Ekstrem</div><div id="lap-h-siaga" class="fw-extrabold fs-4 text-danger">0</div></div><div class="stat-icon" style="background:var(--siaga-bg);color:var(--siaga);width:36px;height:36px;font-size:1rem;"><i class="bi bi-cloud-lightning-rain-fill"></i></div></div></div>' +
+          '<div class="row g-2 g-sm-3 mb-3">' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-total">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Terpilih</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-check2-square"></i></span>' +
+                '</div>' +
+                '<div id="lap-h-total" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Siap dilaporkan</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-normal">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Normal</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-sun-fill"></i></span>' +
+                '</div>' +
+                '<div id="lap-h-normal" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Cerah / Berawan</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-waspada">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Waspada Hujan</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-cloud-rain-fill"></i></span>' +
+                '</div>' +
+                '<div id="lap-h-waspada" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Ringan / Sedang</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-siaga">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Siaga / Ekstrem</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-cloud-lightning-rain-fill"></i></span>' +
+                '</div>' +
+                '<div id="lap-h-siaga" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Lebat / Petir</div>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
 
           '<div class="panel-card p-3 mb-3">' +
-            '<h3 class="h6 fw-extrabold mb-3"><i class="bi bi-file-earmark-check text-primary me-1"></i>Metadata &amp; Aksi Laporan Harian</h3>' +
+            '<h3 class="mb-3"><i class="bi bi-file-earmark-check text-primary me-1"></i>Metadata &amp; Aksi Laporan Harian</h3>' +
             '<div class="row g-2 mb-3">' +
               '<div class="col-12 col-md-4">' +
-                '<label class="form-label small fw-semibold mb-1">Nomor Surat (opsional)</label>' +
+                '<label class="form-label mb-1">Nomor Surat (opsional)</label>' +
                 '<input id="lap-h-nomor" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
               '</div>' +
               '<div class="col-12 col-md-8">' +
-                '<label class="form-label small fw-semibold mb-1">Perihal (opsional)</label>' +
+                '<label class="form-label mb-1">Perihal (opsional)</label>' +
                 '<input id="lap-h-perihal" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
               '</div>' +
               '<div class="col-12">' +
-                '<label class="form-label small fw-semibold mb-1">Narasi Ringkasan (opsional)</label>' +
+                '<label class="form-label mb-1">Narasi Ringkasan (opsional)</label>' +
                 '<textarea id="lap-h-ringkasan" rows="2" class="form-control form-control-sm rounded-3" placeholder="Narasi ringkas otomatis dibuat jika dikosongkan..."></textarea>' +
               '</div>' +
             '</div>' +
 
-            '<div class="d-flex flex-wrap gap-2">' +
-              '<button id="btn-save-rekap" type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-database-add me-1"></i>Simpan ke Rekap Harian</button>' +
-              '<button id="btn-export-h-doc" type="button" class="btn btn-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-word me-1"></i>Buat Google Docs / .docx</button>' +
-              '<button id="btn-export-h-xlsx" type="button" class="btn btn-success btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i>Buat Excel / .xlsx</button>' +
-              '<button id="btn-gen-png" type="button" class="btn btn-dark btn-sm rounded-pill fw-semibold"><i class="bi bi-phone me-1"></i>Generate Story WA (1080×1920)</button>' +
-              '<button id="btn-open-canva" type="button" class="btn btn-outline-info btn-sm rounded-pill fw-semibold"><i class="bi bi-palette me-1"></i>Buka Template Canva</button>' +
+            '<div class="d-flex flex-wrap align-items-center gap-2">' +
+              '<button id="btn-laporan-actions" type="button" class="btn btn-primary rounded-pill px-4 fw-semibold magnetic-btn">' +
+                '<i class="bi bi-cloud-arrow-down me-2"></i>Aksi &amp; Unduh Laporan' +
+              '</button>' +
             '</div>' +
 
             '<div id="lap-h-output" class="mt-3 d-none"></div>' +
@@ -77,7 +115,7 @@ function initLaporanModule() {
           '<div class="panel-card p-3">' +
             '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
               '<div>' +
-                '<h3 class="h6 fw-extrabold mb-0"><i class="bi bi-images text-primary me-1"></i>Preview Infografis Story WA (9:16)</h3>' +
+                '<h3 class="mb-0"><i class="bi bi-images text-primary me-1"></i>Preview Infografis Story WA (9:16)</h3>' +
                 '<div id="lap-slides-meta" class="small text-muted">Dikelompokkan per slot Pagi, Siang, Petang, dan Malam beserta Saran/Imbauan.</div>' +
               '</div>' +
               '<button id="btn-download-all-slides" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold d-none">' +
@@ -85,31 +123,31 @@ function initLaporanModule() {
               '</button>' +
             '</div>' +
             '<div id="lap-slides-container" class="infografis-canvas-wrap">' +
-              '<div class="small text-muted text-center py-4">Tekan <strong>Generate Story WA (1080×1920)</strong> untuk membuat slide infografis lengkap dengan tangkapan peta Dashboard.</div>' +
+              '<div class="small text-muted text-center py-4">Buka menu <strong>Aksi &amp; Unduh Laporan</strong> lalu pilih <strong>Unduh Infografis PNG</strong> untuk membuat slide infografis lengkap dengan peta aktif.</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
 
-      '<div class="tab-pane fade" id="lap-bulanan">' +
+      '<div class="tab-pane fade" id="lap-bulanan" role="tabpanel">' +
         '<div class="panel-card p-3 mb-3">' +
-          '<h3 class="h6 fw-extrabold mb-3"><i class="bi bi-sliders text-primary me-1"></i>Filter Arsip Rekap_Harian</h3>' +
+          '<h3 class="mb-3"><i class="bi bi-sliders text-primary me-1"></i>Filter Arsip Rekap_Harian</h3>' +
           '<div class="row g-2 align-items-end">' +
             '<div class="col-6 col-md-3">' +
-              '<label class="form-label small fw-semibold mb-1">Bulan</label>' +
-              '<select id="lap-b-bulan" class="form-select form-select-sm rounded-3">' + monthOptions + '</select>' +
+              '<label class="form-label mb-1">Bulan</label>' +
+              '<select id="lap-b-bulan" data-picker="1" data-picker-title="Pilih Bulan" data-picker-search="1" class="form-select form-select-sm rounded-3">' + monthOptions + '</select>' +
             '</div>' +
             '<div class="col-6 col-md-2">' +
-              '<label class="form-label small fw-semibold mb-1">Tahun</label>' +
-              '<select id="lap-b-tahun" class="form-select form-select-sm rounded-3">' + yearOptions + '</select>' +
+              '<label class="form-label mb-1">Tahun</label>' +
+              '<select id="lap-b-tahun" data-picker="1" data-picker-title="Pilih Tahun" class="form-select form-select-sm rounded-3">' + yearOptions + '</select>' +
             '</div>' +
             '<div class="col-6 col-md-3">' +
-              '<label class="form-label small fw-semibold mb-1">Kecamatan (opsional)</label>' +
-              '<select id="lap-b-kec" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
+              '<label class="form-label mb-1">Kecamatan (opsional)</label>' +
+              '<select id="lap-b-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
             '</div>' +
             '<div class="col-6 col-md-2">' +
-              '<label class="form-label small fw-semibold mb-1">Status (opsional)</label>' +
-              '<select id="lap-b-status" class="form-select form-select-sm rounded-3">' +
+              '<label class="form-label mb-1">Status (opsional)</label>' +
+              '<select id="lap-b-status" data-picker="1" data-picker-title="Pilih Status" class="form-select form-select-sm rounded-3">' +
                 '<option value="all">Semua</option>' +
                 '<option value="Waspada Hujan">Waspada Hujan</option>' +
                 '<option value="Siaga/Ekstrem">Siaga/Ekstrem</option>' +
@@ -117,29 +155,65 @@ function initLaporanModule() {
               '</select>' +
             '</div>' +
             '<div class="col-12 col-md-2">' +
-              '<button id="btn-load-bulanan" type="button" class="btn btn-primary btn-sm rounded-pill w-100 fw-bold">Muat Rekap</button>' +
+              '<button id="btn-load-bulanan" type="button" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold magnetic-btn">Muat Rekap</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
 
         '<div id="lap-b-result" class="d-none">' +
-          '<div class="row g-3 mb-3">' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-total"><div><div class="small text-muted fw-semibold">Total Hari Lapor</div><div id="lap-b-hari" class="stat-value">0</div></div><div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-calendar-check"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-waspada"><div><div class="small text-muted fw-semibold">Waspada Hujan</div><div id="lap-b-waspada" class="stat-value" style="color:var(--waspada);">0</div></div><div class="stat-icon" style="background:var(--waspada-bg);color:var(--waspada);"><i class="bi bi-cloud-rain-fill"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-siaga"><div><div class="small text-muted fw-semibold">Siaga / Ekstrem</div><div id="lap-b-siaga" class="stat-value text-danger">0</div></div><div class="stat-icon" style="background:var(--siaga-bg);color:var(--siaga);"><i class="bi bi-exclamation-octagon-fill"></i></div></div></div>' +
-            '<div class="col-6 col-lg-3"><div class="stat-card stat-normal"><div><div class="small text-muted fw-semibold">Tanggal Puncak</div><div id="lap-b-puncak" class="fw-extrabold fs-6">-</div><div id="lap-b-puncak-n" class="small text-muted">0 kejadian</div></div><div class="stat-icon" style="background:var(--normal-bg);color:var(--normal);"><i class="bi bi-graph-up-arrow"></i></div></div></div>' +
+          '<div class="row g-2 g-sm-3 mb-3">' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-total">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Total Hari Lapor</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-calendar-check"></i></span>' +
+                '</div>' +
+                '<div id="lap-b-hari" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Arsip aktif</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-waspada">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Waspada Hujan</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-cloud-rain-fill"></i></span>' +
+                '</div>' +
+                '<div id="lap-b-waspada" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Ringan / Sedang</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-siaga">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Siaga / Ekstrem</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-exclamation-octagon-fill"></i></span>' +
+                '</div>' +
+                '<div id="lap-b-siaga" class="aw-widget-value">0</div>' +
+                '<div class="aw-widget-sub">Lebat / Petir</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-6 col-lg-3">' +
+              '<div class="aw-widget aw-normal">' +
+                '<div class="aw-widget-top">' +
+                  '<span class="aw-widget-label">Tanggal Puncak</span>' +
+                  '<span class="aw-widget-icon"><i class="bi bi-graph-up-arrow"></i></span>' +
+                '</div>' +
+                '<div id="lap-b-puncak" class="aw-widget-value aw-widget-value-text">-</div>' +
+                '<div id="lap-b-puncak-n" class="aw-widget-sub">0 kejadian</div>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
 
           '<div class="panel-card p-3 mb-3">' +
             '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
-              '<h3 class="h6 fw-extrabold mb-0">Akumulasi per Kecamatan</h3>' +
+              '<h3 class="mb-0">Akumulasi per Kecamatan</h3>' +
               '<div class="d-flex flex-wrap gap-2">' +
                 '<button id="btn-export-b-doc" type="button" class="btn btn-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-word me-1"></i>Ekspor Bulanan .docx</button>' +
                 '<button id="btn-export-b-xlsx" type="button" class="btn btn-success btn-sm rounded-pill fw-semibold"><i class="bi bi-file-earmark-excel me-1"></i>Ekspor Bulanan .xlsx</button>' +
               '</div>' +
             '</div>' +
             '<div id="lap-b-output" class="mb-3 d-none"></div>' +
-            '<div class="table-responsive">' +
+            '<div id="lap-b-table-wrap" class="table-responsive lap-reveal">' +
               '<table class="table table-sm table-hover table-ews mb-0">' +
                 '<thead><tr><th>No</th><th>Kecamatan</th><th>Normal</th><th>Waspada Hujan</th><th>Siaga/Ekstrem</th><th>Total</th></tr></thead>' +
                 '<tbody id="lap-b-tbody"></tbody>' +
@@ -151,11 +225,78 @@ function initLaporanModule() {
     '</div>';
 
   bindLaporanEvents_();
+  if (typeof enhanceGlassSelects === 'function') enhanceGlassSelects(container);
   refreshLaporanSelectionView();
+  if (typeof initInteractiveEffects === 'function') initInteractiveEffects(container);
 }
 
-function bindLaporanEvents_() {
-  document.getElementById('btn-save-rekap').addEventListener('click', async function () {
+function setLaporanSegment_(segment) {
+  const isBulanan = segment === 'bulanan';
+  LaporanState.activeSegment = isBulanan ? 'bulanan' : 'harian';
+
+  const indicator = document.getElementById('lap-segment-indicator');
+  const btnHarian = document.getElementById('seg-btn-harian');
+  const btnBulanan = document.getElementById('seg-btn-bulanan');
+  const paneHarian = document.getElementById('lap-harian');
+  const paneBulanan = document.getElementById('lap-bulanan');
+
+  if (indicator) {
+    indicator.style.transform = isBulanan ? 'translateX(100%)' : 'translateX(0%)';
+  }
+  if (btnHarian) {
+    btnHarian.classList.toggle('active', !isBulanan);
+    btnHarian.setAttribute('aria-selected', isBulanan ? 'false' : 'true');
+  }
+  if (btnBulanan) {
+    btnBulanan.classList.toggle('active', isBulanan);
+    btnBulanan.setAttribute('aria-selected', isBulanan ? 'true' : 'false');
+  }
+  if (paneHarian) {
+    paneHarian.classList.toggle('show', !isBulanan);
+    paneHarian.classList.toggle('active', !isBulanan);
+  }
+  if (paneBulanan) {
+    paneBulanan.classList.toggle('show', isBulanan);
+    paneBulanan.classList.toggle('active', isBulanan);
+  }
+
+  if (isBulanan) {
+    observeLaporanReveal_();
+  }
+  if (typeof initInteractiveEffects === 'function') {
+    initInteractiveEffects(document.getElementById('tab-laporan'));
+  }
+}
+
+function openLaporanActionsSheet_() {
+  bindLaporanActionsModalOnce_();
+  const modalEl = document.getElementById('modal-laporan-actions');
+  if (!modalEl) return;
+  const rows = Array.from(window.AppState.selectedMap.values());
+  const sumEl = document.getElementById('laporan-actions-summary');
+  if (sumEl) {
+    sumEl.textContent = rows.length + ' baris cuaca terpilih siap diproses menjadi arsip, dokumen, spreadsheet, atau infografis PNG.';
+  }
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function closeLaporanActionsSheet_() {
+  const modalEl = document.getElementById('modal-laporan-actions');
+  if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+}
+
+function bindLaporanActionsModalOnce_() {
+  if (LaporanState.actionsModalBound) return;
+  const saveBtn = document.getElementById('btn-save-rekap');
+  const docBtn = document.getElementById('btn-export-h-doc');
+  const xlsxBtn = document.getElementById('btn-export-h-xlsx');
+  const pngBtn = document.getElementById('btn-gen-png');
+  const canvaBtn = document.getElementById('btn-open-canva');
+  if (!saveBtn || !docBtn || !xlsxBtn || !pngBtn || !canvaBtn) return;
+  LaporanState.actionsModalBound = true;
+
+  saveBtn.addEventListener('click', async function () {
+    closeLaporanActionsSheet_();
     const rows = Array.from(window.AppState.selectedMap.values());
     if (rows.length === 0) return;
     try {
@@ -169,7 +310,8 @@ function bindLaporanEvents_() {
     }
   });
 
-  document.getElementById('btn-export-h-doc').addEventListener('click', async function () {
+  docBtn.addEventListener('click', async function () {
+    closeLaporanActionsSheet_();
     const rows = Array.from(window.AppState.selectedMap.values());
     if (rows.length === 0) return;
     try {
@@ -190,7 +332,8 @@ function bindLaporanEvents_() {
     }
   });
 
-  document.getElementById('btn-export-h-xlsx').addEventListener('click', async function () {
+  xlsxBtn.addEventListener('click', async function () {
+    closeLaporanActionsSheet_();
     const rows = Array.from(window.AppState.selectedMap.values());
     if (rows.length === 0) return;
     try {
@@ -208,19 +351,13 @@ function bindLaporanEvents_() {
     }
   });
 
-  document.getElementById('btn-gen-png').addEventListener('click', generateStoryWaSlides_);
-
-  document.getElementById('btn-download-all-slides').addEventListener('click', async function () {
-    const slides = LaporanState.slides || [];
-    if (slides.length === 0) return;
-    for (let i = 0; i < slides.length; i++) {
-      triggerDownloadDataUrl_(slides[i].dataUrl, slides[i].fileName);
-      await new Promise(function (resolve) { setTimeout(resolve, 260); });
-    }
-    showToast('Mengunduh ' + slides.length + ' slide PNG.', 'success');
+  pngBtn.addEventListener('click', function () {
+    closeLaporanActionsSheet_();
+    generateStoryWaSlides_();
   });
 
-  document.getElementById('btn-open-canva').addEventListener('click', function () {
+  canvaBtn.addEventListener('click', function () {
+    closeLaporanActionsSheet_();
     const url = window.AppState.user && window.AppState.user.canva_template_url
       ? window.AppState.user.canva_template_url.trim()
       : '';
@@ -230,6 +367,34 @@ function bindLaporanEvents_() {
       return;
     }
     window.open(url, '_blank', 'noopener,noreferrer');
+  });
+}
+
+function bindLaporanEvents_() {
+  const segHarian = document.getElementById('seg-btn-harian');
+  const segBulanan = document.getElementById('seg-btn-bulanan');
+  if (segHarian) {
+    segHarian.addEventListener('click', function () { setLaporanSegment_('harian'); });
+  }
+  if (segBulanan) {
+    segBulanan.addEventListener('click', function () { setLaporanSegment_('bulanan'); });
+  }
+
+  const actionsBtn = document.getElementById('btn-laporan-actions');
+  if (actionsBtn) {
+    actionsBtn.addEventListener('click', openLaporanActionsSheet_);
+  }
+
+  bindLaporanActionsModalOnce_();
+
+  document.getElementById('btn-download-all-slides').addEventListener('click', async function () {
+    const slides = LaporanState.slides || [];
+    if (slides.length === 0) return;
+    for (let i = 0; i < slides.length; i++) {
+      triggerDownloadDataUrl_(slides[i].dataUrl, slides[i].fileName);
+      await new Promise(function (resolve) { setTimeout(resolve, 260); });
+    }
+    showToast('Mengunduh ' + slides.length + ' slide PNG.', 'success');
   });
 
   document.getElementById('btn-load-bulanan').addEventListener('click', loadBulananRekap_);
@@ -308,6 +473,10 @@ function refreshLaporanSelectionView() {
     });
     kecEl.innerHTML = html;
     kecEl.value = window.AppState.kecamatanList.indexOf(prev) !== -1 ? prev : 'all';
+    if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(kecEl);
+  }
+  if (typeof syncAllGlassSelectTriggers === 'function') {
+    syncAllGlassSelectTriggers(document.getElementById('tab-laporan'));
   }
 
   const rows = Array.from(window.AppState.selectedMap.values());
@@ -335,6 +504,41 @@ function refreshLaporanSelectionView() {
   document.getElementById('lap-h-normal').textContent = String(normal);
   document.getElementById('lap-h-waspada').textContent = String(waspada);
   document.getElementById('lap-h-siaga').textContent = String(siaga);
+  if (typeof initInteractiveEffects === 'function') {
+    initInteractiveEffects(document.getElementById('tab-laporan'));
+  }
+}
+
+function observeLaporanReveal_() {
+  const scope = document.getElementById('lap-b-result');
+  if (!scope) return;
+  const targets = scope.querySelectorAll('.lap-reveal');
+  if (targets.length === 0) return;
+
+  if (typeof IntersectionObserver === 'undefined') {
+    targets.forEach(function (el) { el.classList.add('is-visible'); });
+    return;
+  }
+
+  if (LaporanState.revealObserver) {
+    LaporanState.revealObserver.disconnect();
+  }
+
+  const observer = new IntersectionObserver(function (entries, obs) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        obs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  LaporanState.revealObserver = observer;
+  targets.forEach(function (el) {
+    if (!el.classList.contains('is-visible')) {
+      observer.observe(el);
+    }
+  });
 }
 
 async function loadBulananRekap_() {
@@ -363,17 +567,24 @@ async function loadBulananRekap_() {
     document.getElementById('lap-b-puncak').textContent = s.tanggal_puncak && s.tanggal_puncak !== '-' ? formatTanggalIndo(s.tanggal_puncak) : '-';
     document.getElementById('lap-b-puncak-n').textContent = (s.jumlah_puncak || 0) + ' kejadian Waspada/Ekstrem';
 
+    const tableWrap = document.getElementById('lap-b-table-wrap');
+    if (tableWrap) {
+      tableWrap.classList.remove('is-visible');
+    }
+
     const tbody = document.getElementById('lap-b-tbody');
     const list = s.per_kecamatan || [];
     if (list.length === 0) {
       tbody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">Belum ada arsip untuk periode ini.</td></tr>';
+      observeLaporanReveal_();
       return;
     }
     let html = '';
     for (let i = 0; i < list.length; i++) {
       const k = list[i];
+      const delayStyle = i < 8 ? ' style="transition-delay:' + (i * 30) + 'ms;"' : '';
       html +=
-        '<tr>' +
+        '<tr class="lap-reveal"' + delayStyle + '>' +
           '<td>' + (i + 1) + '</td>' +
           '<td class="fw-semibold">' + escapeHtml(k.kecamatan) + '</td>' +
           '<td class="text-success fw-semibold">' + k.normal + '</td>' +
@@ -383,6 +594,10 @@ async function loadBulananRekap_() {
         '</tr>';
     }
     tbody.innerHTML = html;
+    observeLaporanReveal_();
+    if (typeof initInteractiveEffects === 'function') {
+      initInteractiveEffects(document.getElementById('lap-b-result'));
+    }
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -909,21 +1124,84 @@ function renderStorySlidesPreview_(slides) {
     dlAllBtn.innerHTML = '<i class="bi bi-download me-1"></i>Unduh Semua Slide (' + slides.length + ')';
   }
 
-  let html = '<div class="story-slides-grid">';
-  slides.forEach(function (sl) {
+  let html = '<div id="lap-slides-carousel" class="story-slides-carousel">';
+  slides.forEach(function (sl, idx) {
     html +=
-      '<div class="story-slide-card">' +
+      '<div class="story-slide-card" data-slide-index="' + idx + '">' +
         '<img src="' + sl.dataUrl + '" alt="Slide ' + sl.index + ' dari ' + sl.total + '">' +
-        '<div class="d-flex align-items-center justify-content-between gap-1">' +
-          '<span class="small fw-bold text-secondary">Slide ' + sl.index + '/' + sl.total + '</span>' +
-          '<a class="btn btn-sm btn-dark rounded-pill px-2 py-1" style="font-size:0.75rem;" href="' + sl.dataUrl + '" download="' + escapeHtml(sl.fileName) + '">' +
-            '<i class="bi bi-download me-1"></i>Unduh' +
+        '<div class="story-slide-footer">' +
+          '<span class="small fw-semibold text-secondary">Slide ' + sl.index + '/' + sl.total + '</span>' +
+          '<a class="btn btn-sm btn-dark rounded-pill px-2 py-1" style="font-size:12px;" href="' + sl.dataUrl + '" download="' + escapeHtml(sl.fileName) + '">' +
+            '&#8595; Unduh' +
           '</a>' +
         '</div>' +
       '</div>';
   });
   html += '</div>';
+
+  if (slides.length > 1) {
+    html += '<div id="lap-slide-dots" class="slide-dots" role="tablist" aria-label="Navigasi slide infografis">';
+    slides.forEach(function (sl, idx) {
+      html += '<button type="button" class="slide-dot' + (idx === 0 ? ' active' : '') + '" data-dot-index="' + idx + '" aria-label="Slide ' + sl.index + '" aria-selected="' + (idx === 0 ? 'true' : 'false') + '"></button>';
+    });
+    html += '</div>';
+  }
+
   wrap.innerHTML = html;
+
+  const carousel = document.getElementById('lap-slides-carousel');
+  const dotsWrap = document.getElementById('lap-slide-dots');
+  if (carousel && dotsWrap) {
+    const cards = Array.prototype.slice.call(carousel.querySelectorAll('.story-slide-card'));
+    const dots = Array.prototype.slice.call(dotsWrap.querySelectorAll('.slide-dot'));
+
+    const setActiveDot = function (activeIdx) {
+      dots.forEach(function (d, i) {
+        const isActive = i === activeIdx;
+        d.classList.toggle('active', isActive);
+        d.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    };
+
+    dots.forEach(function (dot) {
+      dot.addEventListener('click', function () {
+        const idx = Number(dot.getAttribute('data-dot-index')) || 0;
+        const target = cards[idx];
+        if (!target) return;
+        const targetLeft = target.offsetLeft - (carousel.clientWidth - target.offsetWidth) / 2;
+        carousel.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+        setActiveDot(idx);
+      });
+    });
+
+    let scrollTicking = false;
+    const syncDotsOnScroll = function () {
+      const center = carousel.scrollLeft + carousel.clientWidth / 2;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      cards.forEach(function (card, i) {
+        const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+        const dist = Math.abs(center - cardCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      });
+      setActiveDot(bestIdx);
+      scrollTicking = false;
+    };
+
+    carousel.addEventListener('scroll', function () {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        window.requestAnimationFrame(syncDotsOnScroll);
+      }
+    }, { passive: true });
+  }
+
+  if (typeof initInteractiveEffects === 'function') {
+    initInteractiveEffects(wrap);
+  }
 }
 
 function drawRoundedRect_(ctx, x, y, w, h, r, fill, stroke, lineWidth) {

@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SI-CUACA OKUT — Peringatan Dini Cuaca</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
     (function () {
       try {
@@ -32,7 +35,7 @@
   <section id="view-login" class="login-wrapper d-none"></section>
 
   <div id="view-app" class="d-none">
-    <header class="app-topbar sticky-top">
+    <header class="app-topbar">
       <div class="container-fluid px-3 px-lg-4">
         <div class="topbar-row py-2">
           <div class="topbar-brand d-flex align-items-center gap-2">
@@ -298,6 +301,63 @@
                 <span class="d-block text-muted" style="font-size:0.74rem;">FeatureCollection EPSG:4326 Point untuk ArcGIS / QGIS.</span>
               </span>
               <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade bottom-sheet-modal" id="modal-laporan-actions" tabindex="-1" aria-labelledby="modal-laporan-actions-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-modal border-0 shadow-lg overflow-hidden">
+        <div class="sheet-drag-handle d-md-none" aria-hidden="true"></div>
+        <div class="modal-header glass-modal-header border-0 py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-cloud-arrow-down-fill text-primary fs-5"></i>
+            <h2 class="modal-title h6 mb-0" id="modal-laporan-actions-title">Aksi &amp; Unduh Laporan</h2>
+          </div>
+          <button type="button" class="btn-close modal-close-btn" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="laporan-actions-summary" class="small text-muted mb-3">Pilih tindakan untuk data cuaca harian yang sedang terpilih.</div>
+          <div class="d-grid gap-2">
+            <button id="btn-save-rekap" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-primary-subtle text-primary"><i class="bi bi-database-add"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block export-option-title">Simpan ke Rekap Harian</span>
+                <span class="d-block export-option-desc">Arsipkan baris terpilih ke sheet Rekap_Harian tanpa duplikat.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+            <button id="btn-export-h-doc" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-word-fill"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block export-option-title">Buat Google Docs / .docx</span>
+                <span class="d-block export-option-desc">Susun dokumen laporan resmi lengkap dengan kop surat.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+            <button id="btn-export-h-xlsx" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-success-subtle text-success"><i class="bi bi-file-earmark-excel-fill"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block export-option-title">Unduh Excel / CSV (;)</span>
+                <span class="d-block export-option-desc">Buat berkas spreadsheet .xlsx dari data laporan terpilih.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+            <button id="btn-gen-png" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-phone-fill"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block export-option-title">Unduh Infografis PNG</span>
+                <span class="d-block export-option-desc">Generate slide Story WA (1080×1920) lengkap dengan peta aktif.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+          </div>
+          <div class="text-center mt-3 pt-2 border-top">
+            <button id="btn-open-canva" type="button" class="btn btn-link btn-sm text-decoration-none p-0 canva-subtle-link">
+              <i class="bi bi-palette me-1"></i>Buka Template Canva
             </button>
           </div>
         </div>
