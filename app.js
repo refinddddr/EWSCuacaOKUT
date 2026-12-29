@@ -66,6 +66,80 @@ function resolveKecName(rawKec, kodeAdm4) {
   return s;
 }
 
+function normalizeNameKey(val) {
+  return String(val == null ? '' : val).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function compactTextKey(val) {
+  return String(val == null ? '' : val).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function findWilayahEntry(kecamatan, desa) {
+  const list = window.AppState.wilayahList || [];
+  const kKey = normalizeNameKey(kecamatan);
+  const dKey = normalizeNameKey(desa);
+  const dCompact = compactTextKey(desa);
+  if (!dKey) return null;
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i];
+    const wk = normalizeNameKey(w.kecamatan);
+    const wd = normalizeNameKey(w.desa_kelurahan);
+    if ((kKey === '' || kKey === 'all' || wk === kKey) && wd === dKey) {
+      return w;
+    }
+  }
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i];
+    const wk = normalizeNameKey(w.kecamatan);
+    if ((kKey === '' || kKey === 'all' || wk === kKey) && compactTextKey(w.desa_kelurahan) === dCompact) {
+      return w;
+    }
+  }
+  return null;
+}
+
+function mergeCompactRowsIntoCache(kodeAdm4, rowsCompact) {
+  if (!Array.isArray(rowsCompact) || rowsCompact.length === 0) return;
+  const coord = (window.AppState.coordMap || {})[kodeAdm4] || { lat: null, lng: null };
+  const tanggalSet = {};
+  (window.AppState.tanggalList || []).forEach(function (t) { tanggalSet[t] = true; });
+  const existingKeys = {};
+  (window.AppState.allWeatherRows || []).forEach(function (r) {
+    existingKeys[getRowKey(r)] = true;
+  });
+
+  rowsCompact.forEach(function (a) {
+    const k = String(a[3] || '').trim();
+    const rowObj = {
+      tanggal: String(a[0] || '').trim(),
+      jam_bmkg: String(a[1] || '').trim(),
+      slot_waktu: String(a[2] || '').trim(),
+      kode_adm4: k,
+      kecamatan: resolveKecName(a[4], k),
+      desa_kelurahan: String(a[5] || '').trim(),
+      cuaca_kode: String(a[6] || '').trim(),
+      cuaca_nama: String(a[7] || '').trim(),
+      status_cuaca: String(a[8] || '').trim(),
+      durasi_hujan_jam: Number(a[9]) || 0,
+      rentang_hujan: String(a[10] || '-').trim(),
+      suhu_c: Number(a[11]) || 0,
+      rh_persen: Number(a[12]) || 0,
+      angin_kmj: Number(a[13]) || 0,
+      angin_arah: String(a[14] || '').trim(),
+      updated_at: String(a[15] || '').trim(),
+      lat: coord.lat,
+      lng: coord.lng
+    };
+    const rKey = getRowKey(rowObj);
+    if (!existingKeys[rKey]) {
+      existingKeys[rKey] = true;
+      window.AppState.allWeatherRows.push(rowObj);
+      if (rowObj.tanggal) tanggalSet[rowObj.tanggal] = true;
+    }
+  });
+  window.AppState.tanggalList = Object.keys(tanggalSet).sort();
+}
+
 function setBusy(isBusy, message) {
   const overlay = document.getElementById('loading-overlay');
   const textEl = document.getElementById('loading-text');
@@ -334,25 +408,34 @@ async function fetchBootstrapData(forceRefresh) {
 function filterLocalRows(filters) {
   const f = filters || {};
   const tanggal = String(f.tanggal || '').trim();
-  const kecamatan = String(f.kecamatan || '').trim().toLowerCase();
-  const desa = String(f.desa_kelurahan || '').trim().toLowerCase();
-  const slot = String(f.slot_waktu || '').trim().toLowerCase();
-  const status = String(f.status_cuaca || '').trim().toLowerCase();
-  const durasiFilter = String(f.durasi_filter || 'all').trim().toLowerCase();
-  const search = String(f.search || '').trim().toLowerCase();
+  const kodeAdm4 = String(f.kode_adm4 || '').trim();
+  const kecamatan = normalizeNameKey(f.kecamatan);
+  const desa = normalizeNameKey(f.desa_kelurahan);
+  const desaCompact = compactTextKey(f.desa_kelurahan);
+  const slot = normalizeNameKey(f.slot_waktu);
+  const status = normalizeNameKey(f.status_cuaca);
+  const durasiFilter = normalizeNameKey(f.durasi_filter || 'all');
+  const search = normalizeNameKey(f.search);
 
   const src = window.AppState.allWeatherRows || [];
   const out = [];
   for (let i = 0; i < src.length; i++) {
     const r = src[i];
     if (tanggal && tanggal !== 'all' && r.tanggal !== tanggal) continue;
-    if (kecamatan && kecamatan !== 'all' && r.kecamatan.toLowerCase() !== kecamatan) continue;
-    if (desa && desa !== 'all' && r.desa_kelurahan.toLowerCase() !== desa) continue;
-    if (slot && slot !== 'all' && r.slot_waktu.toLowerCase() !== slot) continue;
+    if (kodeAdm4 && kodeAdm4 !== 'all') {
+      if (String(r.kode_adm4 || '').trim() !== kodeAdm4) continue;
+    } else {
+      if (kecamatan && kecamatan !== 'all' && normalizeNameKey(r.kecamatan) !== kecamatan) continue;
+      if (desa && desa !== 'all') {
+        const rd = normalizeNameKey(r.desa_kelurahan);
+        if (rd !== desa && compactTextKey(r.desa_kelurahan) !== desaCompact) continue;
+      }
+    }
+    if (slot && slot !== 'all' && normalizeNameKey(r.slot_waktu) !== slot) continue;
     if (status && status !== 'all') {
       if (status === 'waspada_siaga') {
         if (r.status_cuaca === 'Normal') continue;
-      } else if (r.status_cuaca.toLowerCase() !== status) {
+      } else if (normalizeNameKey(r.status_cuaca) !== status) {
         continue;
       }
     }

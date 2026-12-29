@@ -1,17 +1,23 @@
 const DashboardState = {
   map: null,
   markersLayer: null,
+  gpsLayer: null,
+  userGps: null,
   filters: {
     tanggal: '',
     kecamatan: 'all',
     desa_kelurahan: 'all',
+    kode_adm4: '',
     slot_waktu: 'all',
     status_cuaca: 'all',
     durasi_filter: 'all'
   },
   activeHourlyDesa: '',
   rows: [],
-  visibleVillageMarkers: []
+  visibleVillageMarkers: [],
+  fallbackTriedCodes: new Set(),
+  fallbackPendingCode: '',
+  fallbackErrors: {}
 };
 
 function initDashboardModule() {
@@ -50,7 +56,8 @@ function initDashboardModule() {
     '<div class="panel-card p-3 mb-3">' +
       '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
         '<div class="fw-bold small text-uppercase text-secondary"><i class="bi bi-funnel me-1"></i>Filter Berlapis</div>' +
-        '<div class="d-flex gap-2">' +
+        '<div class="d-flex flex-wrap gap-2">' +
+          '<button id="dash-btn-gps" type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold"><i class="bi bi-crosshair me-1"></i>Lokasi Saya (GPS)</button>' +
           '<button id="dash-btn-reset" type="button" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>' +
           '<button id="dash-btn-refresh" type="button" class="btn btn-sm btn-primary rounded-pill"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang Server</button>' +
         '</div>' +
@@ -150,6 +157,7 @@ function initDashboardMap_() {
   }).addTo(DashboardState.map);
 
   DashboardState.markersLayer = L.layerGroup().addTo(DashboardState.map);
+  DashboardState.gpsLayer = L.layerGroup().addTo(DashboardState.map);
 }
 
 function refreshDashboardMapSize() {
@@ -168,6 +176,7 @@ function bindDashboardEvents_() {
   kecEl.addEventListener('change', function () {
     DashboardState.filters.kecamatan = kecEl.value;
     DashboardState.filters.desa_kelurahan = 'all';
+    DashboardState.filters.kode_adm4 = '';
     DashboardState.activeHourlyDesa = '';
     populateDashboardDesaOptions_();
     renderDashboardFromCache();
@@ -175,7 +184,19 @@ function bindDashboardEvents_() {
 
   desaEl.addEventListener('change', function () {
     DashboardState.filters.desa_kelurahan = desaEl.value;
-    DashboardState.activeHourlyDesa = desaEl.value === 'all' ? '' : desaEl.value;
+    if (desaEl.value === 'all') {
+      DashboardState.filters.kode_adm4 = '';
+      DashboardState.activeHourlyDesa = '';
+    } else {
+      const matched = findWilayahEntry(DashboardState.filters.kecamatan, desaEl.value);
+      DashboardState.filters.kode_adm4 = matched ? matched.kode_adm4 : '';
+      DashboardState.activeHourlyDesa = desaEl.value;
+      if (matched && DashboardState.filters.kecamatan === 'all' && matched.kecamatan) {
+        DashboardState.filters.kecamatan = matched.kecamatan;
+        kecEl.value = matched.kecamatan;
+        populateDashboardDesaOptions_();
+      }
+    }
     renderDashboardFromCache();
   });
 
@@ -194,16 +215,21 @@ function bindDashboardEvents_() {
     renderDashboardFromCache();
   });
 
+  document.getElementById('dash-btn-gps').addEventListener('click', locateUserByGps_);
+
   document.getElementById('dash-btn-reset').addEventListener('click', function () {
     DashboardState.filters = {
       tanggal: DashboardState.filters.tanggal,
       kecamatan: 'all',
       desa_kelurahan: 'all',
+      kode_adm4: '',
       slot_waktu: 'all',
       status_cuaca: 'all',
       durasi_filter: 'all'
     };
     DashboardState.activeHourlyDesa = '';
+    DashboardState.userGps = null;
+    if (DashboardState.gpsLayer) DashboardState.gpsLayer.clearLayers();
     kecEl.value = 'all';
     populateDashboardDesaOptions_();
     desaEl.value = 'all';
@@ -214,12 +240,118 @@ function bindDashboardEvents_() {
   });
 
   document.getElementById('dash-btn-refresh').addEventListener('click', function () {
+    DashboardState.fallbackTriedCodes.clear();
+    DashboardState.fallbackErrors = {};
     fetchBootstrapData(true).then(function () {
       showToast('Data berhasil diperbarui dari server.', 'success');
     }).catch(function () { return; });
   });
 
   document.getElementById('dash-btn-download-map').addEventListener('click', downloadDashboardMapPng_);
+}
+
+function haversineKm_(lat1, lng1, lat2, lng2) {
+  const toRad = function (deg) { return deg * Math.PI / 180; };
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+function locateUserByGps_() {
+  if (!navigator.geolocation) {
+    showToast('Browser Anda tidak mendukung fitur GPS/Geolocation.', 'error');
+    return;
+  }
+  const list = window.AppState.wilayahList || [];
+  if (list.length === 0) {
+    showToast('Daftar koordinat wilayah belum dimuat. Tunggu beberapa saat.', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('dash-btn-gps');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Mencari GPS...';
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-crosshair me-1"></i>Lokasi Saya (GPS)';
+      }
+      const userLat = pos.coords.latitude;
+      const userLng = pos.coords.longitude;
+      let nearest = null;
+      let minDist = Infinity;
+
+      for (let i = 0; i < list.length; i++) {
+        const w = list[i];
+        if (w.lat == null || w.lng == null || !isFinite(Number(w.lat)) || !isFinite(Number(w.lng))) continue;
+        const d = haversineKm_(userLat, userLng, Number(w.lat), Number(w.lng));
+        if (d < minDist) {
+          minDist = d;
+          nearest = w;
+        }
+      }
+
+      if (!nearest) {
+        showToast('Tidak ada data koordinat desa untuk dicocokkan.', 'warning');
+        return;
+      }
+
+      DashboardState.userGps = { lat: userLat, lng: userLng };
+      DashboardState.filters.kecamatan = nearest.kecamatan;
+      DashboardState.filters.desa_kelurahan = nearest.desa_kelurahan;
+      DashboardState.filters.kode_adm4 = nearest.kode_adm4;
+      DashboardState.filters.slot_waktu = 'all';
+      DashboardState.filters.status_cuaca = 'all';
+      DashboardState.filters.durasi_filter = 'all';
+      DashboardState.activeHourlyDesa = nearest.desa_kelurahan;
+
+      document.getElementById('dash-filter-slot').value = 'all';
+      document.getElementById('dash-filter-status').value = 'all';
+      document.getElementById('dash-filter-durasi').value = 'all';
+
+      populateDashboardKecOptions_();
+      populateDashboardDesaOptions_();
+      renderDashboardFromCache();
+
+      if (DashboardState.map) {
+        DashboardState.gpsLayer.clearLayers();
+        L.circleMarker([userLat, userLng], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#2563eb',
+          fillOpacity: 1
+        }).bindPopup('<div class="small"><strong>Lokasi Anda (GPS)</strong><br>Terdekat: ' + escapeHtml(nearest.desa_kelurahan) + ', Kec. ' + escapeHtml(nearest.kecamatan) + '</div>').addTo(DashboardState.gpsLayer);
+        DashboardState.map.setView([userLat, userLng], 13);
+      }
+
+      showToast(
+        'Lokasi terdeteksi: ' + nearest.desa_kelurahan + ', Kec. ' + nearest.kecamatan + ' (' + minDist.toFixed(1) + ' km)',
+        'success'
+      );
+    },
+    function (err) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-crosshair me-1"></i>Lokasi Saya (GPS)';
+      }
+      const msg = err && err.code === 1
+        ? 'Izin akses lokasi ditolak. Aktifkan izin GPS pada browser.'
+        : 'Gagal mendapatkan koordinat GPS. Pastikan lokasi aktif.';
+      showToast(msg, 'error');
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
 }
 
 function populateDashboardKecOptions_() {
@@ -248,6 +380,61 @@ function populateDashboardDesaOptions_() {
   desaEl.value = desaList.indexOf(cur) !== -1 ? cur : 'all';
 }
 
+function getSelectedWilayah_() {
+  if (DashboardState.filters.kode_adm4) {
+    const list = window.AppState.wilayahList || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].kode_adm4 === DashboardState.filters.kode_adm4) return list[i];
+    }
+  }
+  if (DashboardState.filters.desa_kelurahan && DashboardState.filters.desa_kelurahan !== 'all') {
+    return findWilayahEntry(DashboardState.filters.kecamatan, DashboardState.filters.desa_kelurahan);
+  }
+  return null;
+}
+
+async function fetchDesaFallback_(wilayah) {
+  if (!wilayah || !wilayah.kode_adm4) return;
+  const code = wilayah.kode_adm4;
+  if (DashboardState.fallbackPendingCode === code) return;
+
+  DashboardState.fallbackPendingCode = code;
+  DashboardState.fallbackTriedCodes.add(code);
+  delete DashboardState.fallbackErrors[code];
+  renderDashboardFromCache();
+
+  try {
+    const res = await apiRequest('fetch_desa_bmkg', { kode_adm4: code });
+    if (res.rows_compact && res.rows_compact.length > 0) {
+      mergeCompactRowsIntoCache(code, res.rows_compact);
+      showToast('Data langsung BMKG berhasil dimuat untuk ' + (wilayah.desa_kelurahan || code) + '.', 'success');
+    } else {
+      DashboardState.fallbackErrors[code] = 'API BMKG tidak mengembalikan baris prakiraan.';
+    }
+  } catch (err) {
+    DashboardState.fallbackErrors[code] = err.message || 'Gagal mengambil data langsung dari API BMKG.';
+  } finally {
+    DashboardState.fallbackPendingCode = '';
+    renderDashboardFromCache();
+  }
+}
+
+function retryDesaFallback(kodeAdm4) {
+  const list = window.AppState.wilayahList || [];
+  let target = null;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].kode_adm4 === kodeAdm4) {
+      target = list[i];
+      break;
+    }
+  }
+  if (!target) {
+    target = { kode_adm4: kodeAdm4, kecamatan: DashboardState.filters.kecamatan, desa_kelurahan: DashboardState.filters.desa_kelurahan };
+  }
+  DashboardState.fallbackTriedCodes.delete(kodeAdm4);
+  fetchDesaFallback_(target);
+}
+
 function renderDashboardFromCache() {
   const tanggalList = window.AppState.tanggalList || [];
   if (!window.AppState.dataReady && window.AppState.dataLoading) {
@@ -263,12 +450,45 @@ function renderDashboardFromCache() {
   populateDashboardKecOptions_();
   populateDashboardDesaOptions_();
 
-  const filtered = filterLocalRows(DashboardState.filters);
+  const selectedWilayah = getSelectedWilayah_();
+  if (selectedWilayah && !DashboardState.filters.kode_adm4) {
+    DashboardState.filters.kode_adm4 = selectedWilayah.kode_adm4;
+  }
+
+  let filtered = filterLocalRows(DashboardState.filters);
+  let villageMissingInCache = false;
+
+  if (filtered.length === 0 && selectedWilayah) {
+    const allDatesForVillage = filterLocalRows({ kode_adm4: selectedWilayah.kode_adm4 });
+    if (allDatesForVillage.length > 0) {
+      const noExtraFilters =
+        DashboardState.filters.slot_waktu === 'all' &&
+        DashboardState.filters.status_cuaca === 'all' &&
+        DashboardState.filters.durasi_filter === 'all';
+      if (noExtraFilters) {
+        const firstTgl = allDatesForVillage[0].tanggal;
+        if (firstTgl && firstTgl !== DashboardState.filters.tanggal) {
+          DashboardState.filters.tanggal = firstTgl;
+          filtered = filterLocalRows(DashboardState.filters);
+        }
+      }
+    } else {
+      villageMissingInCache = true;
+      if (
+        window.AppState.dataReady &&
+        !DashboardState.fallbackTriedCodes.has(selectedWilayah.kode_adm4) &&
+        DashboardState.fallbackPendingCode !== selectedWilayah.kode_adm4
+      ) {
+        fetchDesaFallback_(selectedWilayah);
+      }
+    }
+  }
+
   DashboardState.rows = filtered;
 
   renderDashboardSummary_(summarizeLocalRows(filtered));
-  renderDashboardDayStrip_(tanggalList, DashboardState.filters.tanggal);
-  renderDashboardHourlyStrip_(filtered);
+  renderDashboardDayStrip_(tanggalList, DashboardState.filters.tanggal, selectedWilayah, villageMissingInCache);
+  renderDashboardHourlyStrip_(filtered, selectedWilayah, villageMissingInCache);
   renderDashboardMapMarkers_(filtered);
 }
 
@@ -341,7 +561,7 @@ function renderDashboardMapMarkers_(rows) {
         '<div><strong>Cuaca:</strong> ' + escapeHtml(r.cuaca_nama) + ' (' + escapeHtml(r.jam_bmkg) + ' WIB)</div>' +
         '<div><strong>Hujan Berturut:</strong> ' + durasiText(r) + '</div>' +
         '<div><strong>Suhu/RH/Angin:</strong> ' + escapeHtml(r.suhu_c) + '°C · ' + escapeHtml(r.rh_persen) + '% · ' + escapeHtml(r.angin_kmj) + ' km/j</div>' +
-        '<button type="button" class="btn btn-sm btn-primary rounded-pill w-100 mt-2" onclick="focusHourlyDesa(decodeURIComponent(\'' + encodeURIComponent(r.kecamatan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.desa_kelurahan || '') + '\'))">Lihat Per Jam Desa Ini</button>' +
+        '<button type="button" class="btn btn-sm btn-primary rounded-pill w-100 mt-2" onclick="focusHourlyDesa(decodeURIComponent(\'' + encodeURIComponent(r.kecamatan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.desa_kelurahan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.kode_adm4 || '') + '\'))">Lihat Per Jam Desa Ini</button>' +
       '</div>';
     marker.bindPopup(popupHtml);
     marker.addTo(DashboardState.markersLayer);
@@ -350,11 +570,18 @@ function renderDashboardMapMarkers_(rows) {
   DashboardState.visibleVillageMarkers = markersArr;
 
   const infoEl = document.getElementById('dash-map-info');
-  if (bounds.length > 0) {
+  if (bounds.length > 0 && !DashboardState.userGps) {
     DashboardState.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
     if (infoEl) infoEl.textContent = 'Menampilkan ' + bounds.length + ' titik desa/kelurahan sesuai filter aktif.';
+  } else if (bounds.length > 0 && DashboardState.userGps) {
+    if (infoEl) infoEl.textContent = 'Menampilkan ' + bounds.length + ' titik desa/kelurahan di sekitar lokasi GPS Anda.';
   } else {
-    DashboardState.map.setView([-4.12, 104.58], 10);
+    const sel = getSelectedWilayah_();
+    if (sel && sel.lat != null && sel.lng != null) {
+      DashboardState.map.setView([sel.lat, sel.lng], 13);
+    } else if (!DashboardState.userGps) {
+      DashboardState.map.setView([-4.12, 104.58], 10);
+    }
     if (infoEl) infoEl.textContent = rows.length === 0
       ? 'Belum ada data prakiraan cuaca untuk filter ini.'
       : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.';
@@ -362,21 +589,41 @@ function renderDashboardMapMarkers_(rows) {
   setTimeout(refreshDashboardMapSize, 100);
 }
 
-function focusHourlyDesa(kec, desa) {
+function focusHourlyDesa(kec, desa, kodeAdm4) {
   DashboardState.activeHourlyDesa = desa;
   DashboardState.filters.kecamatan = kec;
   DashboardState.filters.desa_kelurahan = desa;
+  DashboardState.filters.kode_adm4 = kodeAdm4 || '';
   renderDashboardFromCache();
 }
 
-function renderDashboardDayStrip_(tanggalList, activeTanggal) {
+function buildMissingDesaHtml_(wilayah) {
+  const code = wilayah.kode_adm4;
+  if (DashboardState.fallbackPendingCode === code) {
+    return '<div class="alert alert-info py-2 px-3 small mb-0 d-flex align-items-center gap-2">' +
+      '<span class="spinner-border spinner-border-sm"></span>' +
+      '<span>Data desa <strong>' + escapeHtml(wilayah.desa_kelurahan) + '</strong> (' + escapeHtml(code) + ') belum ada di Cache_Cuaca — mengambil langsung dari API BMKG...</span>' +
+    '</div>';
+  }
+  const errMsg = DashboardState.fallbackErrors[code] || '';
+  return '<div class="alert alert-warning py-2 px-3 small mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">' +
+    '<span>Data desa <strong>' + escapeHtml(wilayah.desa_kelurahan) + '</strong> (Kec. ' + escapeHtml(wilayah.kecamatan) + ', <code>' + escapeHtml(code) + '</code>) tidak tersedia di Cache_Cuaca.' +
+    (errMsg ? ' <br><span class="text-danger">Detail: ' + escapeHtml(errMsg) + '</span>' : '') +
+    '</span>' +
+    '<button type="button" class="btn btn-sm btn-warning rounded-pill fw-semibold" onclick="retryDesaFallback(\'' + escapeHtml(code) + '\')">Coba Tarik BMKG Lagi</button>' +
+  '</div>';
+}
+
+function renderDashboardDayStrip_(tanggalList, activeTanggal, selectedWilayah, villageMissingInCache) {
   const strip = document.getElementById('dash-day-strip');
   const label = document.getElementById('dash-active-date-label');
   if (!strip) return;
   if (label) label.textContent = activeTanggal ? formatTanggalIndo(activeTanggal) : 'Tidak ada tanggal';
 
-  if (tanggalList.length === 0) {
-    strip.innerHTML = '<div class="small text-muted py-2">Belum ada jadwal prakiraan tersimpan di Cache_Cuaca.</div>';
+  if (tanggalList.length === 0 || villageMissingInCache) {
+    strip.innerHTML = selectedWilayah
+      ? buildMissingDesaHtml_(selectedWilayah)
+      : '<div class="small text-muted py-2">Belum ada jadwal prakiraan tersimpan di Cache_Cuaca.</div>';
     return;
   }
 
@@ -400,19 +647,28 @@ function selectDashboardDate(tgl) {
   renderDashboardFromCache();
 }
 
-function renderDashboardHourlyStrip_(rows) {
+function renderDashboardHourlyStrip_(rows, selectedWilayah, villageMissingInCache) {
   const strip = document.getElementById('dash-hourly-strip');
   const sub = document.getElementById('dash-hourly-subtitle');
   if (!strip) return;
 
   if (rows.length === 0) {
-    strip.innerHTML = '<div class="small text-muted py-2">Tidak ada data per jam untuk filter saat ini.</div>';
-    if (sub) sub.textContent = 'Tidak ada data';
+    if (selectedWilayah && villageMissingInCache) {
+      strip.innerHTML = buildMissingDesaHtml_(selectedWilayah);
+      if (sub) sub.textContent = selectedWilayah.desa_kelurahan + ' — Kec. ' + selectedWilayah.kecamatan + ' (' + selectedWilayah.kode_adm4 + ')';
+    } else if (selectedWilayah) {
+      strip.innerHTML = '<div class="small text-muted py-2">Tidak ada data per jam untuk kombinasi filter saat ini (coba set Tanggal/Slot/Status/Durasi ke Semua).</div>';
+      if (sub) sub.textContent = selectedWilayah.desa_kelurahan + ' — Kec. ' + selectedWilayah.kecamatan + ' (' + selectedWilayah.kode_adm4 + ')';
+    } else {
+      strip.innerHTML = '<div class="small text-muted py-2">Tidak ada data per jam untuk filter saat ini.</div>';
+      if (sub) sub.textContent = 'Tidak ada data';
+    }
     return;
   }
 
+  let targetKode = DashboardState.filters.kode_adm4;
   let targetDesa = DashboardState.activeHourlyDesa;
-  if (!targetDesa) {
+  if (!targetKode && !targetDesa) {
     let pick = rows[0];
     const rank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
     for (let i = 1; i < rows.length; i++) {
@@ -420,18 +676,20 @@ function renderDashboardHourlyStrip_(rows) {
         pick = rows[i];
       }
     }
+    targetKode = pick.kode_adm4;
     targetDesa = pick.desa_kelurahan;
   }
 
   const hourly = rows.filter(function (r) {
-    return r.desa_kelurahan === targetDesa;
+    if (targetKode) return r.kode_adm4 === targetKode;
+    return normalizeNameKey(r.desa_kelurahan) === normalizeNameKey(targetDesa) || compactTextKey(r.desa_kelurahan) === compactTextKey(targetDesa);
   }).sort(function (a, b) {
     return a.jam_bmkg.localeCompare(b.jam_bmkg);
   });
 
   if (sub) {
-    const kecName = hourly[0] ? hourly[0].kecamatan : '';
-    sub.textContent = targetDesa + (kecName ? ' — Kec. ' + kecName : '') + ' (' + formatTanggalIndo(DashboardState.filters.tanggal) + ')';
+    const first = hourly[0] || rows[0];
+    sub.textContent = first.desa_kelurahan + (first.kecamatan ? ' — Kec. ' + first.kecamatan : '') + ' (' + formatTanggalIndo(DashboardState.filters.tanggal) + ')';
   }
 
   let html = '';
@@ -482,6 +740,24 @@ function loadCorsImage_(url) {
   });
 }
 
+function wrapCanvasLines_(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const candidate = current + ' ' + words[i];
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
 async function captureDashboardMapDataUrl(options) {
   const opts = options || {};
   const map = DashboardState.map;
@@ -525,8 +801,29 @@ async function captureDashboardMapDataUrl(options) {
     }
   }
 
+  const padX = Math.max(12, Math.round(width * 0.03));
+  const titleFontSize = Math.max(10, Math.min(14, Math.round(width * 0.03)));
+  const subFontSize = Math.max(9, Math.min(12, Math.round(width * 0.025)));
+  const titleLineH = Math.round(titleFontSize * 1.4);
+  const subLineH = Math.round(subFontSize * 1.4);
+
+  let titleLines = [];
+  let subLines = [];
+  let footerH = 0;
+
+  if (opts.withFooter) {
+    const measureCtx = document.createElement('canvas').getContext('2d');
+    const maxTextW = Math.max(120, width - padX * 2);
+    const kecTxt = DashboardState.filters.kecamatan === 'all' ? 'Semua Kecamatan' : ('Kec. ' + DashboardState.filters.kecamatan);
+    const tglTxt = DashboardState.filters.tanggal ? formatTanggalIndo(DashboardState.filters.tanggal) : '-';
+    measureCtx.font = 'bold ' + titleFontSize + 'px "Plus Jakarta Sans", sans-serif';
+    titleLines = wrapCanvasLines_(measureCtx, 'Sistem Laporan Cuaca OKU Timur · ' + kecTxt + ' · ' + tglTxt, maxTextW);
+    measureCtx.font = '500 ' + subFontSize + 'px "Plus Jakarta Sans", sans-serif';
+    subLines = wrapCanvasLines_(measureCtx, 'Hijau: Normal | Kuning: Waspada Hujan | Merah: Siaga/Ekstrem | Sumber: BMKG & OSM', maxTextW);
+    footerH = 12 + titleLines.length * titleLineH + 4 + subLines.length * subLineH + 10;
+  }
+
   const dpr = opts.dpr || 2;
-  const footerH = opts.withFooter ? 52 : 0;
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round((height + footerH) * dpr);
@@ -610,19 +907,38 @@ async function captureDashboardMapDataUrl(options) {
     ctx.strokeStyle = '#ffffff';
     ctx.stroke();
   });
+
+  if (DashboardState.userGps) {
+    const gwp = latLngToWorldPx_(DashboardState.userGps.lat, DashboardState.userGps.lng, zoom);
+    const gx = gwp.x - topLeftX;
+    const gy = gwp.y - topLeftY;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#2563eb';
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+  }
   ctx.restore();
 
   if (opts.withFooter) {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, height, width, footerH);
+    let ty = height + 10 + titleFontSize;
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 13px "Plus Jakarta Sans", sans-serif';
-    const kecTxt = DashboardState.filters.kecamatan === 'all' ? 'Semua Kecamatan' : ('Kec. ' + DashboardState.filters.kecamatan);
-    const tglTxt = DashboardState.filters.tanggal ? formatTanggalIndo(DashboardState.filters.tanggal) : '-';
-    ctx.fillText('SI-CUACA OKUT · ' + kecTxt + ' · ' + tglTxt, 16, height + 22);
+    ctx.font = 'bold ' + titleFontSize + 'px "Plus Jakarta Sans", sans-serif';
+    titleLines.forEach(function (line) {
+      ctx.fillText(line, padX, ty);
+      ty += titleLineH;
+    });
+    ty += 2;
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '500 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('Hijau: Normal  |  Kuning: Waspada Hujan  |  Merah: Siaga/Ekstrem  |  Sumber: BMKG & OpenStreetMap', 16, height + 40);
+    ctx.font = '500 ' + subFontSize + 'px "Plus Jakarta Sans", sans-serif';
+    subLines.forEach(function (line) {
+      ctx.fillText(line, padX, ty);
+      ty += subLineH;
+    });
   }
 
   return canvas.toDataURL('image/png');

@@ -23,13 +23,16 @@ function renderLoginView() {
           '<div class="tab-pane fade show active" id="pane-login">' +
             '<form id="form-login">' +
               '<label for="input-login-code" class="form-label fw-semibold small text-secondary text-center d-block mb-2">Masukkan Kode Unik 4 Digit</label>' +
-              '<input id="input-login-code" type="text" inputmode="numeric" maxlength="4" class="form-control code-input mb-3" placeholder="••••" autocomplete="off" required>' +
+              '<input id="input-login-code" type="text" inputmode="numeric" maxlength="4" class="form-control code-input mb-2" placeholder="••••" autocomplete="off" required>' +
+              '<div id="login-loading" class="d-none text-center small text-primary fw-semibold mb-2">' +
+                '<span class="spinner-border spinner-border-sm me-1" role="status"></span>Memverifikasi kode akses...' +
+              '</div>' +
               '<div id="login-error" class="alert alert-danger py-2 small d-none"></div>' +
-              '<button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">' +
+              '<button id="btn-login-submit" type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold">' +
                 '<i class="bi bi-box-arrow-in-right me-1"></i> Masuk Dashboard' +
               '</button>' +
             '</form>' +
-            '<div class="text-center text-muted small mt-3">Login cepat tanpa password menggunakan 4 digit kode akses Anda.</div>' +
+            '<div class="text-center text-muted small mt-3">Otomatis masuk begitu 4 digit kode diisi.</div>' +
           '</div>' +
 
           '<div class="tab-pane fade" id="pane-register">' +
@@ -63,36 +66,59 @@ function renderLoginView() {
     '</div>';
 
   const loginInput = document.getElementById('input-login-code');
+  const loginLoading = document.getElementById('login-loading');
+  const loginErrBox = document.getElementById('login-error');
+  const loginSubmitBtn = document.getElementById('btn-login-submit');
   const regNip = document.getElementById('reg-nip');
+
+  let isLoggingIn = false;
+
+  async function triggerLogin(code) {
+    if (isLoggingIn) return;
+    if (!/^\d{4}$/.test(code)) {
+      loginErrBox.textContent = 'Kode akses harus tepat 4 digit angka.';
+      loginErrBox.classList.remove('d-none');
+      return;
+    }
+    isLoggingIn = true;
+    loginErrBox.classList.add('d-none');
+    loginLoading.classList.remove('d-none');
+    loginSubmitBtn.disabled = true;
+    loginInput.disabled = true;
+    try {
+      const res = await apiRequest('login', { user_id_4digit: code }, { skipAuth: true });
+      showToast('Selamat datang, ' + res.user.nama_lengkap, 'success');
+      enterApp(res.user);
+    } catch (err) {
+      loginErrBox.textContent = err.message;
+      loginErrBox.classList.remove('d-none');
+      loginInput.value = '';
+      loginInput.disabled = false;
+      loginInput.focus();
+    } finally {
+      isLoggingIn = false;
+      loginLoading.classList.add('d-none');
+      loginSubmitBtn.disabled = false;
+      loginInput.disabled = false;
+    }
+  }
+
   loginInput.addEventListener('input', function () {
-    loginInput.value = loginInput.value.replace(/\D/g, '').slice(0, 4);
+    const cleaned = loginInput.value.replace(/\D/g, '').slice(0, 4);
+    loginInput.value = cleaned;
+    loginErrBox.classList.add('d-none');
+    if (cleaned.length === 4) {
+      triggerLogin(cleaned);
+    }
   });
+
   regNip.addEventListener('input', function () {
     regNip.value = regNip.value.replace(/\D/g, '').slice(0, 18);
   });
 
-  document.getElementById('form-login').addEventListener('submit', async function (e) {
+  document.getElementById('form-login').addEventListener('submit', function (e) {
     e.preventDefault();
-    const errBox = document.getElementById('login-error');
-    errBox.classList.add('d-none');
-    const code = loginInput.value.trim();
-    if (!/^\d{4}$/.test(code)) {
-      errBox.textContent = 'Kode akses harus tepat 4 digit angka.';
-      errBox.classList.remove('d-none');
-      return;
-    }
-    try {
-      const res = await apiRequest('login', { user_id_4digit: code }, {
-        skipAuth: true,
-        busy: true,
-        busyMessage: 'Memverifikasi kode akses...'
-      });
-      showToast('Selamat datang, ' + res.user.nama_lengkap, 'success');
-      enterApp(res.user);
-    } catch (err) {
-      errBox.textContent = err.message;
-      errBox.classList.remove('d-none');
-    }
+    triggerLogin(loginInput.value.trim());
   });
 
   document.getElementById('form-register').addEventListener('submit', async function (e) {

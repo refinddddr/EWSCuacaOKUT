@@ -78,7 +78,7 @@ function initLaporanModule() {
             '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
               '<div>' +
                 '<h3 class="h6 fw-extrabold mb-0"><i class="bi bi-images text-primary me-1"></i>Preview Infografis Story WA (9:16)</h3>' +
-                '<div id="lap-slides-meta" class="small text-muted">Otomatis dibagi beberapa slide jika baris data banyak.</div>' +
+                '<div id="lap-slides-meta" class="small text-muted">Dikelompokkan per slot Pagi, Siang, Petang, dan Malam beserta Saran/Imbauan.</div>' +
               '</div>' +
               '<button id="btn-download-all-slides" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold d-none">' +
                 '<i class="bi bi-download me-1"></i>Unduh Semua Slide' +
@@ -402,89 +402,112 @@ function loadImageEl_(src) {
   });
 }
 
-function paginateRowsForStory_(rows) {
-  const firstSlideCapacity = 14;
-  const nextSlideCapacity = 24;
-  const chunks = [];
-  if (rows.length <= firstSlideCapacity) {
-    chunks.push({ rows: rows, startIdx: 0, isFirst: true });
-    return chunks;
+function wrapTextLines_(ctx, text, maxWidth) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const candidate = current + ' ' + words[i];
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
   }
-  chunks.push({ rows: rows.slice(0, firstSlideCapacity), startIdx: 0, isFirst: true });
-  let offset = firstSlideCapacity;
-  while (offset < rows.length) {
-    chunks.push({ rows: rows.slice(offset, offset + nextSlideCapacity), startIdx: offset, isFirst: false });
-    offset += nextSlideCapacity;
+  lines.push(current);
+  return lines;
+}
+
+function getSaranBySummary_(summary) {
+  if (summary.siaga > 0) {
+    return {
+      title: 'SARAN / IMBAUAN (SIAGA / EKSTREM)',
+      text: 'Waspada potensi banjir/genangan, pohon tumbang, dan sambaran petir. Hindari berteduh di bawah pohon atau papan reklame, serta tunda perjalanan jika tidak mendesak.',
+      bg: '#fef2f2',
+      border: '#ef4444',
+      titleColor: '#b91c1c',
+      textColor: '#7f1d1d'
+    };
   }
-  return chunks;
+  if (summary.waspada > 0) {
+    return {
+      title: 'SARAN / IMBAUAN (WASPADA HUJAN)',
+      text: 'Berhati-hati saat berkendara karena jalan licin dan jarak pandang berkurang. Siapkan payung atau jas hujan sebelum beraktivitas di luar ruangan.',
+      bg: '#fffbeb',
+      border: '#f59e0b',
+      titleColor: '#b45309',
+      textColor: '#78350f'
+    };
+  }
+  return {
+    title: 'SARAN / IMBAUAN (KONDISI AMAN)',
+    text: 'Kondisi cuaca relatif kondusif untuk beraktivitas. Tetap pantau pembaruan informasi prakiraan cuaca secara berkala.',
+    bg: '#ecfdf5',
+    border: '#10b981',
+    titleColor: '#047857',
+    textColor: '#064e3b'
+  };
 }
 
 function drawStoryHeader_(ctx, W, tanggalStr, slideIdx, totalSlides) {
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, W, 126);
+  ctx.fillRect(0, 0, W, 106);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(0, 122, W, 4);
+  ctx.fillRect(0, 103, W, 3);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 34px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('SI-CUACA OKUT', 44, 58);
+  ctx.font = '800 33px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('Sistem Laporan Cuaca OKU Timur', 44, 52);
 
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('BPBD Kab. OKU Timur  ·  ' + tanggalStr + '  ·  Sumber: BMKG', 44, 96);
+  ctx.font = '600 18px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('BPBD Kab. OKU Timur  ·  ' + tanggalStr + '  ·  Sumber: API BMKG', 44, 83);
 
-  const badgeText = 'SLIDE ' + (slideIdx + 1) + ' / ' + totalSlides;
-  drawRoundedRect_(ctx, W - 210, 36, 166, 52, 26, '#0284c7', '#38bdf8', 2);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 21px "Plus Jakarta Sans", sans-serif';
+  const badgeText = 'Slide ' + (slideIdx + 1) + '/' + totalSlides;
+  drawRoundedRect_(ctx, W - 142, 37, 98, 30, 15, 'rgba(56, 189, 248, 0.16)', 'rgba(56, 189, 248, 0.55)', 1.2);
+  ctx.fillStyle = '#e0f2fe';
+  ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(badgeText, W - 127, 69);
+  ctx.fillText(badgeText, W - 93, 57);
   ctx.textAlign = 'left';
 }
 
-function drawStoryFooter_(ctx, W, H, user, ttdImg) {
-  const footerY = H - 118;
+function drawStoryFooter_(ctx, W, H) {
+  const footerH = 48;
+  const footerY = H - footerH;
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, footerY, W, 118);
+  ctx.fillRect(0, footerY, W, footerH);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(0, footerY, W, 3);
+  ctx.fillRect(0, footerY, W, 2);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 23px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(user.nama_lengkap || 'Pelapor SI-CUACA OKUT', 44, footerY + 42);
   ctx.fillStyle = '#cbd5e1';
-  ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText((user.jabatan || '-') + '  |  NIP. ' + (user.nip || '-'), 44, footerY + 72);
-  ctx.fillText(user.unit_kerja || 'BPBD Kabupaten OKU Timur', 44, footerY + 98);
-
-  if (user.show_ttd_png && ttdImg) {
-    drawRoundedRect_(ctx, W - 230, footerY + 14, 186, 90, 12, 'rgba(255,255,255,0.95)', '#38bdf8', 2);
-    const ratio = Math.min(164 / ttdImg.width, 72 / ttdImg.height);
-    const dw = ttdImg.width * ratio;
-    const dh = ttdImg.height * ratio;
-    ctx.drawImage(ttdImg, W - 230 + (186 - dw) / 2, footerY + 14 + (90 - dh) / 2, dw, dh);
-  }
+  ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('BPBD Kabupaten OKU Timur · Sumber Data: API BMKG', W / 2, footerY + 30);
+  ctx.textAlign = 'left';
 }
 
 function drawCompactKpiRow_(ctx, y, summary) {
   const items = [
-    { label: 'Total Data', value: summary.total, color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc' },
+    { label: 'Total', value: summary.total, color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc' },
     { label: 'Normal', value: summary.normal, color: '#059669', bg: '#ecfdf5', border: '#6ee7b7' },
     { label: 'Waspada', value: summary.waspada, color: '#b45309', bg: '#fffbeb', border: '#fcd34d' },
     { label: 'Siaga/Ekstrem', value: summary.siaga, color: '#dc2626', bg: '#fef2f2', border: '#fca5a5' }
   ];
-  const gap = 16;
+  const gap = 14;
   const cardW = (992 - gap * 3) / 4;
-  const cardH = 74;
+  const cardH = 68;
   items.forEach(function (it, i) {
     const x = 44 + i * (cardW + gap);
-    drawRoundedRect_(ctx, x, y, cardW, cardH, 14, it.bg, it.border, 2);
+    drawRoundedRect_(ctx, x, y, cardW, cardH, 12, it.bg, it.border, 1.5);
     ctx.fillStyle = it.color;
-    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(it.label.toUpperCase(), x + 16, y + 26);
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(it.label.toUpperCase(), x + 16, y + 24);
     ctx.fillStyle = '#0f172a';
-    ctx.font = '800 32px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(String(it.value), x + 16, y + 60);
+    ctx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(String(it.value), x + 16, y + 55);
   });
 }
 
@@ -498,79 +521,219 @@ function truncateText_(ctx, text, maxWidth) {
   return out + '…';
 }
 
-function drawDetailTable_(ctx, x, y, w, chunkRows, startIdx, rowH) {
-  const headerH = 44;
-  const cols = [
-    { label: 'No', width: 48 },
-    { label: 'Kecamatan', width: 174 },
-    { label: 'Desa / Kelurahan', width: 184 },
-    { label: 'Jam / Slot', width: 112 },
-    { label: 'Cuaca & Hujan', width: 222 },
-    { label: 'Suhu/RH/Angin', width: 128 },
-    { label: 'Status', width: 124 }
+function getSlotTableCols_() {
+  return [
+    { label: 'No', width: 44 },
+    { label: 'Kecamatan', width: 196 },
+    { label: 'Desa / Kelurahan', width: 214 },
+    { label: 'Jam', width: 72 },
+    { label: 'Cuaca & Hujan', width: 254 },
+    { label: 'T/RH/Angin', width: 110 },
+    { label: 'Status', width: 102 }
   ];
+}
 
-  drawRoundedRect_(ctx, x, y, w, headerH + chunkRows.length * rowH + 6, 14, '#ffffff', '#cbd5e1', 1.5);
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x + 14, y);
-  ctx.lineTo(x + w - 14, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + 14);
-  ctx.lineTo(x + w, y + headerH);
-  ctx.lineTo(x, y + headerH);
-  ctx.lineTo(x, y + 14);
-  ctx.quadraticCurveTo(x, y, x + 14, y);
-  ctx.closePath();
-  ctx.fillStyle = '#0f172a';
-  ctx.fill();
-  ctx.restore();
+function buildStoryBlocks_(sortedRows, summary) {
+  const slotOrder = [
+    { key: 'Pagi', label: 'PAGI (06:00–11:59 WIB)' },
+    { key: 'Siang', label: 'SIANG (12:00–15:59 WIB)' },
+    { key: 'Petang', label: 'PETANG (16:00–18:59 WIB)' },
+    { key: 'Malam', label: 'MALAM (19:00–05:59 WIB)' }
+  ];
+  const rank = { 'Siaga/Ekstrem': 0, 'Waspada Hujan': 1, 'Normal': 2 };
 
-  let cx = x + 10;
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-  cols.forEach(function (c) {
-    ctx.fillText(c.label, cx, y + 27);
-    cx += c.width;
+  const blocks = [];
+  slotOrder.forEach(function (slotInfo) {
+    const alertRows = sortedRows.filter(function (r) {
+      return normalizeNameKey(r.slot_waktu) === normalizeNameKey(slotInfo.key) && r.status_cuaca !== 'Normal';
+    }).sort(function (a, b) {
+      const ra = rank[a.status_cuaca] != null ? rank[a.status_cuaca] : 3;
+      const rb = rank[b.status_cuaca] != null ? rank[b.status_cuaca] : 3;
+      if (ra !== rb) return ra - rb;
+      const ka = resolveKecName(a.kecamatan, a.kode_adm4);
+      const kb = resolveKecName(b.kecamatan, b.kode_adm4);
+      if (ka !== kb) return ka.localeCompare(kb);
+      const da = a.desa_kelurahan || '';
+      const db = b.desa_kelurahan || '';
+      if (da !== db) return da.localeCompare(db);
+      return (a.jam_bmkg || '').localeCompare(b.jam_bmkg || '');
+    });
+
+    blocks.push({
+      type: 'slot_header',
+      slotKey: slotInfo.key,
+      label: slotInfo.label,
+      count: alertRows.length,
+      h: 40
+    });
+
+    if (alertRows.length === 0) {
+      blocks.push({
+        type: 'slot_aman',
+        slotKey: slotInfo.key,
+        h: 52
+      });
+    } else {
+      blocks.push({
+        type: 'table_header',
+        slotKey: slotInfo.key,
+        slotLabel: slotInfo.label,
+        h: 36
+      });
+      alertRows.forEach(function (r, idx) {
+        blocks.push({
+          type: 'table_row',
+          slotKey: slotInfo.key,
+          slotLabel: slotInfo.label,
+          row: r,
+          rowNo: idx + 1,
+          isAlt: idx % 2 === 1,
+          h: 46
+        });
+      });
+    }
+    blocks.push({ type: 'spacer', h: 16 });
   });
 
-  chunkRows.forEach(function (r, idx) {
-    const ry = y + headerH + idx * rowH;
-    if (idx % 2 === 1) {
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(x + 2, ry, w - 4, rowH);
+  const saran = getSaranBySummary_(summary);
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  measureCtx.font = '500 18px "Plus Jakarta Sans", sans-serif';
+  const saranLines = wrapTextLines_(measureCtx, saran.text, 928);
+  blocks.push({
+    type: 'saran_box',
+    saran: saran,
+    lines: saranLines,
+    h: 56 + saranLines.length * 26 + 18
+  });
+
+  return blocks;
+}
+
+function packBlocksIntoSlides_(blocks, firstStartY, nextStartY, maxBottomY) {
+  const slides = [];
+  let current = { isFirst: true, items: [], y: firstStartY };
+
+  const pushNewSlide = function () {
+    slides.push(current);
+    current = { isFirst: false, items: [], y: nextStartY };
+  };
+
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (b.type === 'spacer') {
+      if (current.y + b.h <= maxBottomY) {
+        current.y += b.h;
+      }
+      continue;
     }
-    if (idx > 0) {
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x + 2, ry);
-      ctx.lineTo(x + w - 2, ry);
-      ctx.stroke();
+
+    let neededH = b.h;
+    if (b.type === 'slot_header' && i + 1 < blocks.length) {
+      neededH += blocks[i + 1].h;
+      if (blocks[i + 1].type === 'table_header' && i + 2 < blocks.length) {
+        neededH += blocks[i + 2].h;
+      }
     }
+
+    if (current.y + neededH > maxBottomY && current.items.length > 0) {
+      pushNewSlide();
+      if (b.type === 'table_row') {
+        const contHeader = { type: 'slot_header', slotKey: b.slotKey, label: b.slotLabel + ' (Lanjutan)', count: -1, h: 40 };
+        const tHeader = { type: 'table_header', slotKey: b.slotKey, slotLabel: b.slotLabel, h: 36 };
+        current.items.push({ block: contHeader, y: current.y });
+        current.y += contHeader.h;
+        current.items.push({ block: tHeader, y: current.y });
+        current.y += tHeader.h;
+      }
+    }
+
+    current.items.push({ block: b, y: current.y });
+    current.y += b.h;
+  }
+
+  if (current.items.length > 0) {
+    slides.push(current);
+  }
+  return slides;
+}
+
+function renderBlockOnCanvas_(ctx, block, y, W) {
+  const x = 44;
+  const w = W - 88;
+  const cols = getSlotTableCols_();
+
+  if (block.type === 'slot_header') {
+    const isAman = block.count === 0;
+    const bg = isAman ? '#ecfdf5' : '#0f172a';
+    const textCol = isAman ? '#065f46' : '#ffffff';
+    drawRoundedRect_(ctx, x, y, w, block.h - 4, 8, bg, isAman ? '#6ee7b7' : '#0f172a', 1);
+    ctx.fillStyle = textCol;
+    ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(block.label, x + 16, y + 24);
+    if (block.count >= 0) {
+      const rightTxt = block.count === 0 ? 'AMAN' : (block.count + ' Peringatan');
+      ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(rightTxt, x + w - 16, y + 23);
+      ctx.textAlign = 'left';
+    }
+    return;
+  }
+
+  if (block.type === 'slot_aman') {
+    drawRoundedRect_(ctx, x, y, w, block.h - 4, 8, '#f0fdf4', '#bbf7d0', 1.2);
+    ctx.fillStyle = '#15803d';
+    ctx.font = '800 19px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Aman', x + w / 2, y + 31);
+    ctx.textAlign = 'left';
+    return;
+  }
+
+  if (block.type === 'table_header') {
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x, y, w, block.h);
+    let cx = x + 10;
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    cols.forEach(function (c) {
+      ctx.fillText(c.label, cx, y + 23);
+      cx += c.width;
+    });
+    return;
+  }
+
+  if (block.type === 'table_row') {
+    const r = block.row;
+    ctx.fillStyle = block.isAlt ? '#f8fafc' : '#ffffff';
+    ctx.fillRect(x, y, w, block.h);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, block.h);
 
     const kecName = resolveKecName(r.kecamatan, r.kode_adm4);
     const durStr = Number(r.durasi_hujan_jam) > 0 ? (' · ' + r.durasi_hujan_jam + 'j (' + (r.rentang_hujan || '-') + ')') : '';
-    const midY = ry + rowH / 2 + 5;
-    cx = x + 10;
+    const midY = y + block.h / 2 + 5;
+    let cx = x + 10;
 
     ctx.fillStyle = '#475569';
-    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(String(startIdx + idx + 1), cx, midY);
+    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(String(block.rowNo), cx, midY);
     cx += cols[0].width;
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(truncateText_(ctx, kecName, cols[1].width - 10), cx, midY);
     cx += cols[1].width;
 
     ctx.fillStyle = '#1e293b';
-    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(truncateText_(ctx, r.desa_kelurahan, cols[2].width - 10), cx, midY);
     cx += cols[2].width;
 
     ctx.fillStyle = '#334155';
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(r.jam_bmkg + ' · ' + r.slot_waktu, cx, midY);
+    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(String(r.jam_bmkg || '-'), cx, midY);
     cx += cols[3].width;
 
     ctx.fillStyle = '#0f172a';
@@ -579,22 +742,37 @@ function drawDetailTable_(ctx, x, y, w, chunkRows, startIdx, rowH) {
     cx += cols[4].width;
 
     ctx.fillStyle = '#475569';
-    ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(r.suhu_c + '°/' + r.rh_persen + '%/' + r.angin_kmj, cx, midY);
     cx += cols[5].width;
 
     const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
-    const isWaspada = r.status_cuaca === 'Waspada Hujan';
-    const pillBg = isSiaga ? '#fee2e2' : (isWaspada ? '#fef3c7' : '#d1fae5');
-    const pillColor = isSiaga ? '#b91c1c' : (isWaspada ? '#b45309' : '#047857');
-    const shortStatus = isSiaga ? 'SIAGA' : (isWaspada ? 'WASPADA' : 'NORMAL');
-    drawRoundedRect_(ctx, cx, ry + (rowH - 28) / 2, 108, 28, 14, pillBg, pillColor, 1);
+    const pillBg = isSiaga ? '#fee2e2' : '#fef3c7';
+    const pillColor = isSiaga ? '#b91c1c' : '#b45309';
+    const shortStatus = isSiaga ? 'SIAGA' : 'WASPADA';
+    drawRoundedRect_(ctx, cx, y + (block.h - 24) / 2, 86, 24, 12, pillBg, pillColor, 1);
     ctx.fillStyle = pillColor;
-    ctx.font = '800 13px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(shortStatus, cx + 54, ry + rowH / 2 + 4.5);
+    ctx.fillText(shortStatus, cx + 43, y + block.h / 2 + 4);
     ctx.textAlign = 'left';
-  });
+    return;
+  }
+
+  if (block.type === 'saran_box') {
+    const s = block.saran;
+    drawRoundedRect_(ctx, x, y, w, block.h, 14, s.bg, s.border, 2);
+    ctx.fillStyle = s.titleColor;
+    ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(s.title, x + 24, y + 32);
+    ctx.fillStyle = s.textColor;
+    ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
+    let ly = y + 60;
+    block.lines.forEach(function (line) {
+      ctx.fillText(line, x + 24, ly);
+      ly += 26;
+    });
+  }
 }
 
 async function generateStoryWaSlides_() {
@@ -609,46 +787,36 @@ async function generateStoryWaSlides_() {
   setBusy(true, 'Membuat Infografis Story WA (1080×1920)...');
 
   try {
-    const sortedRows = rows.slice().sort(function (a, b) {
-      const rank = { 'Siaga/Ekstrem': 0, 'Waspada Hujan': 1, 'Normal': 2 };
-      const ra = rank[a.status_cuaca] != null ? rank[a.status_cuaca] : 3;
-      const rb = rank[b.status_cuaca] != null ? rank[b.status_cuaca] : 3;
-      if (ra !== rb) return ra - rb;
-      const ka = resolveKecName(a.kecamatan, a.kode_adm4);
-      const kb = resolveKecName(b.kecamatan, b.kode_adm4);
-      if (ka !== kb) return ka.localeCompare(kb);
-      return (a.desa_kelurahan || '').localeCompare(b.desa_kelurahan || '');
-    });
-
-    const summary = summarizeLocalRows(sortedRows);
-    const tanggalStr = sortedRows[0] ? formatTanggalIndo(sortedRows[0].tanggal) : formatTanggalIndo(getTodayIsoWib());
-    const user = window.AppState.user || {};
+    const summary = summarizeLocalRows(rows);
+    const tanggalStr = rows[0] ? formatTanggalIndo(rows[0].tanggal) : formatTanggalIndo(getTodayIsoWib());
 
     let mapDataUrl = '';
     if (typeof window.captureDashboardMapDataUrl === 'function') {
       mapDataUrl = await window.captureDashboardMapDataUrl({
         width: 992,
-        height: 410,
+        height: 360,
         dpr: 1,
         withFooter: false,
-        markers: DashboardState && DashboardState.visibleVillageMarkers && DashboardState.visibleVillageMarkers.length > 0
+        markers: (typeof DashboardState !== 'undefined' && DashboardState.visibleVillageMarkers && DashboardState.visibleVillageMarkers.length > 0)
           ? DashboardState.visibleVillageMarkers
-          : sortedRows
+          : rows
       });
     }
-    const [mapImg, ttdImg] = await Promise.all([
-      loadImageEl_(mapDataUrl),
-      user.show_ttd_png && user.ttd_base64 ? loadImageEl_(user.ttd_base64) : Promise.resolve(null)
-    ]);
+    const mapImg = await loadImageEl_(mapDataUrl);
 
-    const chunks = paginateRowsForStory_(sortedRows);
-    const totalSlides = chunks.length;
     const W = 1080;
     const H = 1920;
+    const firstStartY = 124 + 80 + 394 + 14;
+    const nextStartY = 128;
+    const maxBottomY = H - 64;
+
+    const blocks = buildStoryBlocks_(rows, summary);
+    const packedSlides = packBlocksIntoSlides_(blocks, firstStartY, nextStartY, maxBottomY);
+    const totalSlides = packedSlides.length;
     const slides = [];
 
     for (let s = 0; s < totalSlides; s++) {
-      const chunk = chunks[s];
+      const slideData = packedSlides[s];
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
@@ -659,59 +827,41 @@ async function generateStoryWaSlides_() {
 
       drawStoryHeader_(ctx, W, tanggalStr, s, totalSlides);
 
-      let cursorY = 148;
-      if (chunk.isFirst) {
-        drawCompactKpiRow_(ctx, cursorY, summary);
-        cursorY += 94;
+      if (slideData.isFirst) {
+        drawCompactKpiRow_(ctx, 124, summary);
 
-        drawRoundedRect_(ctx, 44, cursorY, 992, 434, 16, '#ffffff', '#cbd5e1', 1.5);
+        const mapBoxY = 206;
+        drawRoundedRect_(ctx, 44, mapBoxY, 992, 382, 14, '#ffffff', '#cbd5e1', 1.5);
         ctx.fillStyle = '#0f172a';
-        ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Tangkapan Peta Sebaran Aktif Dashboard', 62, cursorY + 30);
+        ctx.font = '700 16px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('Peta Sebaran Aktif Dashboard', 60, mapBoxY + 26);
         if (mapImg) {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(58, cursorY + 42, 964, 376);
+          ctx.rect(56, mapBoxY + 36, 968, 318);
           ctx.clip();
-          const scale = Math.max(964 / mapImg.width, 376 / mapImg.height);
+          const scale = Math.max(968 / mapImg.width, 318 / mapImg.height);
           const dw = mapImg.width * scale;
           const dh = mapImg.height * scale;
-          ctx.drawImage(mapImg, 58 + (964 - dw) / 2, cursorY + 42 + (376 - dh) / 2, dw, dh);
+          ctx.drawImage(mapImg, 56 + (968 - dw) / 2, mapBoxY + 36 + (318 - dh) / 2, dw, dh);
           ctx.restore();
         } else {
           ctx.fillStyle = '#64748b';
-          ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
-          ctx.fillText('Peta belum tersedia.', 62, cursorY + 230);
+          ctx.font = '500 18px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText('Peta belum tersedia.', 60, mapBoxY + 198);
         }
         ctx.fillStyle = '#475569';
         ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Hijau: Normal   |   Kuning: Waspada Hujan   |   Merah: Siaga/Ekstrem', 62, cursorY + 426);
-        cursorY += 454;
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText('Detail Data Laporan Terpilih (' + sortedRows.length + ' baris)', 44, cursorY + 20);
-        cursorY += 34;
-
-        const availH = (H - 134) - cursorY;
-        const rowH = Math.min(68, Math.max(52, Math.floor((availH - 50) / Math.max(chunk.rows.length, 1))));
-        drawDetailTable_(ctx, 44, cursorY, 992, chunk.rows, chunk.startIdx, rowH);
-      } else {
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '800 22px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(
-          'Lanjutan Detail Data (' + (chunk.startIdx + 1) + '–' + (chunk.startIdx + chunk.rows.length) + ' dari ' + sortedRows.length + ' baris)',
-          44,
-          cursorY + 22
-        );
-        cursorY += 38;
-        const rowH = 62;
-        drawDetailTable_(ctx, 44, cursorY, 992, chunk.rows, chunk.startIdx, rowH);
+        ctx.fillText('Hijau: Normal   |   Kuning: Waspada Hujan   |   Merah: Siaga/Ekstrem', 60, mapBoxY + 371);
       }
 
-      drawStoryFooter_(ctx, W, H, user, ttdImg);
+      slideData.items.forEach(function (item) {
+        renderBlockOnCanvas_(ctx, item.block, item.y, W);
+      });
 
-      const fileName = 'StoryWA_SI-CUACA_OKUT_' + (sortedRows[0] ? sortedRows[0].tanggal : getTodayIsoWib()) + '_Slide_' + (s + 1) + '_dari_' + totalSlides + '.png';
+      drawStoryFooter_(ctx, W, H);
+
+      const fileName = 'StoryWA_Laporan_Cuaca_OKUT_' + (rows[0] ? rows[0].tanggal : getTodayIsoWib()) + '_Slide_' + (s + 1) + '_dari_' + totalSlides + '.png';
       slides.push({
         index: s + 1,
         total: totalSlides,
@@ -738,7 +888,7 @@ function renderStorySlidesPreview_(slides) {
   if (!wrap) return;
 
   if (meta) {
-    meta.textContent = slides.length + ' slide PNG (1080×1920 px, rasio 9:16 Story WA) siap diunduh.';
+    meta.textContent = slides.length + ' slide PNG (1080×1920 px, 9:16 Story WA) siap diunduh.';
   }
   if (dlAllBtn) {
     dlAllBtn.classList.toggle('d-none', slides.length <= 1);
