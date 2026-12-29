@@ -1661,11 +1661,14 @@ body.glass-picker-open {
 
   .bottom-sheet-modal.fade .modal-dialog {
     transform: translateY(100%);
-    transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+    transform-origin: bottom center;
+    opacity: 0;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .bottom-sheet-modal.show .modal-dialog {
     transform: translateY(0);
+    opacity: 1;
   }
 
   .bottom-sheet-modal .modal-content {
@@ -1703,5 +1706,354 @@ body.glass-picker-open {
   .mobile-nav-item {
     font-size: 0.64rem;
     padding: 0.44rem 0.15rem 0.4rem;
+  }
+}
+
+.legend-toggle-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-wrap: nowrap;
+}
+
+.legend-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.56rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.legend-toggle-btn .legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-toggle-btn.is-normal {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.legend-toggle-btn.is-normal .legend-dot {
+  background: #ffffff;
+}
+
+.legend-toggle-btn.is-waspada {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}
+
+.legend-toggle-btn.is-waspada .legend-dot {
+  background: #ffffff;
+}
+
+.legend-toggle-btn.is-siaga {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.legend-toggle-btn.is-siaga .legend-dot {
+  background: #ffffff;
+}
+
+.legend-toggle-btn.is-off {
+  background: transparent;
+  opacity: 0.52;
+}
+
+.legend-toggle-btn.is-normal.is-off {
+  color: #059669;
+  border-color: #86efac;
+}
+
+.legend-toggle-btn.is-normal.is-off .legend-dot {
+  background: #059669;
+}
+
+.legend-toggle-btn.is-waspada.is-off {
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.legend-toggle-btn.is-waspada.is-off .legend-dot {
+  background: #d97706;
+}
+
+.legend-toggle-btn.is-siaga.is-off {
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.legend-toggle-btn.is-siaga.is-off .legend-dot {
+  background: #dc2626;
+}
+
+.map-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.leaflet-basemap-control {
+  position: relative;
+}
+
+.basemap-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.68rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: #0f172a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.basemap-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 148px;
+  padding: 0.35rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  transform-origin: top right;
+  animation: applePopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.basemap-option {
+  border: 0;
+  background: transparent;
+  color: #1e293b;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.42rem 0.65rem;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.basemap-option:hover {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+}
+
+.basemap-option.active {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.export-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.export-option-btn:hover {
+  border-color: var(--accent);
+  background: rgba(2, 132, 199, 0.05);
+}
+
+.export-option-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+@keyframes appleTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes applePopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes appleStaggerUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-tab-pane:not(.d-none) {
+  animation: appleTabIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dropdown-menu.show {
+  transform-origin: top right;
+  animation: applePopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.modal.fade .modal-dialog {
+  transform: scale(0.96) translateY(10px);
+  transform-origin: center center;
+  opacity: 0;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal.show .modal-dialog {
+  transform: scale(1) translateY(0);
+  opacity: 1;
+}
+
+.btn,
+.filter-pill,
+.legend-toggle-btn,
+.basemap-toggle-btn,
+.basemap-option,
+.export-option-btn,
+.day-card,
+.hour-card,
+.aw-widget,
+.nav-pill-btn,
+.mobile-nav-item {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn:active,
+.filter-pill:active,
+.legend-toggle-btn:active,
+.basemap-toggle-btn:active,
+.basemap-option:active,
+.export-option-btn:active,
+.day-card:active,
+.hour-card:active,
+.aw-widget:active,
+.nav-pill-btn:active,
+.mobile-nav-item:active {
+  transform: scale(0.96);
+  transition-duration: 120ms;
+}
+
+#tab-dashboard > .row:first-child > [class*="col-"]:nth-child(1) .aw-widget {
+  animation: appleStaggerUp 240ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+#tab-dashboard > .row:first-child > [class*="col-"]:nth-child(2) .aw-widget {
+  animation: appleStaggerUp 240ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+#tab-dashboard > .row:first-child > [class*="col-"]:nth-child(3) .aw-widget {
+  animation: appleStaggerUp 240ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+#tab-dashboard > .row:first-child > [class*="col-"]:nth-child(4) .aw-widget {
+  animation: appleStaggerUp 240ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+#dash-day-strip .day-card:nth-child(1) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
+}
+
+#dash-day-strip .day-card:nth-child(2) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+#dash-day-strip .day-card:nth-child(3) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+#dash-day-strip .day-card:nth-child(4) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+#dash-day-strip .day-card:nth-child(5) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+}
+
+#dash-day-strip .day-card:nth-child(6) {
+  animation: appleStaggerUp 220ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both;
+}
+
+@media (max-width: 767.98px) {
+  .legend-toggle-btn {
+    padding: 0.22rem 0.48rem;
+    font-size: 0.67rem;
+  }
+
+  .bottom-sheet-modal.fade .modal-dialog {
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    opacity: 0;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .bottom-sheet-modal.show .modal-dialog {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

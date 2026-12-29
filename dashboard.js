@@ -1,6 +1,46 @@
+const BASEMAP_DEFS = {
+  osm: {
+    label: 'Jalan',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    subdomains: 'abc',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 18
+  },
+  satellite: {
+    label: 'Satelit',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    subdomains: '',
+    attribution: '&copy; Esri World Imagery',
+    maxZoom: 18
+  },
+  topo: {
+    label: 'Topografi',
+    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+    subdomains: 'abc',
+    attribution: '&copy; OpenTopoMap contributors',
+    maxZoom: 17
+  },
+  dark: {
+    label: 'Gelap',
+    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    subdomains: 'abcd',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    maxZoom: 19
+  }
+};
+
 const DashboardState = {
   map: null,
-  markersLayer: null,
+  activeBasemap: 'osm',
+  baseLayers: {},
+  markersNormalLayer: null,
+  markersWaspadaLayer: null,
+  markersSiagaLayer: null,
+  legendVisible: {
+    'Normal': false,
+    'Waspada Hujan': true,
+    'Siaga/Ekstrem': true
+  },
   gpsLayer: null,
   userGps: null,
   filters: {
@@ -138,19 +178,27 @@ function initDashboardModule() {
     '</div>' +
 
     '<div class="panel-card p-3">' +
-      '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
-        '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Peringatan Dini Cuaca OKU Timur</div>' +
-        '<div class="d-flex flex-wrap align-items-center gap-2 small">' +
-          '<span class="badge-status badge-normal"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Normal</span>' +
-          '<span class="badge-status badge-waspada"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Waspada Hujan</span>' +
-          '<span class="badge-status badge-siaga"><i class="bi bi-circle-fill" style="font-size:0.55rem;"></i>Siaga/Ekstrem</span>' +
+      '<div class="map-toolbar-actions mb-2">' +
+        '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</div>' +
+        '<div class="d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-2">' +
+          '<div class="legend-toggle-bar" role="group" aria-label="Filter lapisan legenda peta">' +
+            '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-status="Normal" aria-pressed="false">' +
+              '<span class="legend-dot"></span><span>Normal</span>' +
+            '</button>' +
+            '<button id="legend-toggle-waspada" type="button" class="legend-toggle-btn is-waspada" data-status="Waspada Hujan" aria-pressed="true">' +
+              '<span class="legend-dot"></span><span>Waspada</span>' +
+            '</button>' +
+            '<button id="legend-toggle-siaga" type="button" class="legend-toggle-btn is-siaga" data-status="Siaga/Ekstrem" aria-pressed="true">' +
+              '<span class="legend-dot"></span><span>Siaga</span>' +
+            '</button>' +
+          '</div>' +
           '<button id="dash-btn-download-map" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">' +
-            '<i class="bi bi-download me-1"></i>Unduh Peta' +
+            '<i class="bi bi-cloud-arrow-down me-1"></i>Unduh Peta &amp; Data' +
           '</button>' +
         '</div>' +
       '</div>' +
       '<div id="dashboard-map"></div>' +
-      '<div id="dash-map-info" class="small text-muted mt-2">Menampilkan marker sesuai filter aktif.</div>' +
+      '<div id="dash-map-info" class="small text-muted mt-2">Menampilkan marker sesuai filter dan toggle legenda aktif.</div>' +
     '</div>';
 
   initDashboardMap_();
@@ -162,19 +210,107 @@ function initDashboardModule() {
 function initDashboardMap_() {
   const mapEl = document.getElementById('dashboard-map');
   if (!mapEl || DashboardState.map) return;
-  DashboardState.map = L.map('dashboard-map', {
+  const map = L.map('dashboard-map', {
     preferCanvas: true,
     zoomControl: true
   }).setView([-4.12, 104.58], 10);
+  DashboardState.map = map;
 
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 18,
-    crossOrigin: 'anonymous'
-  }).addTo(DashboardState.map);
+  const paneNormal = map.createPane('paneNormal');
+  paneNormal.style.zIndex = '410';
+  const paneWaspada = map.createPane('paneWaspada');
+  paneWaspada.style.zIndex = '420';
+  const paneSiaga = map.createPane('paneSiaga');
+  paneSiaga.style.zIndex = '430';
 
-  DashboardState.markersLayer = L.layerGroup().addTo(DashboardState.map);
-  DashboardState.gpsLayer = L.layerGroup().addTo(DashboardState.map);
+  DashboardState.baseLayers = {};
+  Object.keys(BASEMAP_DEFS).forEach(function (key) {
+    const def = BASEMAP_DEFS[key];
+    const opts = {
+      attribution: def.attribution,
+      maxZoom: def.maxZoom,
+      crossOrigin: 'anonymous'
+    };
+    if (def.subdomains) opts.subdomains = def.subdomains;
+    DashboardState.baseLayers[key] = L.tileLayer(def.url, opts);
+  });
+  DashboardState.baseLayers[DashboardState.activeBasemap].addTo(map);
+
+  DashboardState.markersNormalLayer = L.layerGroup().addTo(map);
+  DashboardState.markersWaspadaLayer = L.layerGroup().addTo(map);
+  DashboardState.markersSiagaLayer = L.layerGroup().addTo(map);
+  DashboardState.gpsLayer = L.layerGroup().addTo(map);
+
+  addBasemapSwitcherControl_(map);
+}
+
+function addBasemapSwitcherControl_(map) {
+  const BasemapControl = L.Control.extend({
+    options: { position: 'topright' },
+    onAdd: function () {
+      const wrap = L.DomUtil.create('div', 'leaflet-basemap-control');
+      wrap.innerHTML =
+        '<button type="button" id="btn-basemap-toggle" class="basemap-toggle-btn" aria-expanded="false" aria-label="Pilih peta dasar">' +
+          '<i class="bi bi-layers-fill text-primary"></i><span id="basemap-active-label">' + escapeHtml(BASEMAP_DEFS[DashboardState.activeBasemap].label) + '</span>' +
+        '</button>' +
+        '<div id="basemap-menu" class="basemap-menu d-none" role="menu">' +
+          Object.keys(BASEMAP_DEFS).map(function (key) {
+            const active = key === DashboardState.activeBasemap;
+            return '<button type="button" class="basemap-option' + (active ? ' active' : '') + '" data-basemap="' + key + '">' +
+              '<span>' + escapeHtml(BASEMAP_DEFS[key].label) + '</span>' +
+              (active ? '<i class="bi bi-check2"></i>' : '') +
+            '</button>';
+          }).join('') +
+        '</div>';
+
+      L.DomEvent.disableClickPropagation(wrap);
+      L.DomEvent.disableScrollPropagation(wrap);
+
+      const toggleBtn = wrap.querySelector('#btn-basemap-toggle');
+      const menuEl = wrap.querySelector('#basemap-menu');
+      const activeLabel = wrap.querySelector('#basemap-active-label');
+
+      toggleBtn.addEventListener('click', function () {
+        const opening = menuEl.classList.contains('d-none');
+        menuEl.classList.toggle('d-none', !opening);
+        toggleBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      });
+
+      wrap.querySelectorAll('.basemap-option').forEach(function (optBtn) {
+        optBtn.addEventListener('click', function () {
+          const nextKey = optBtn.getAttribute('data-basemap');
+          if (nextKey && BASEMAP_DEFS[nextKey] && nextKey !== DashboardState.activeBasemap) {
+            map.removeLayer(DashboardState.baseLayers[DashboardState.activeBasemap]);
+            DashboardState.activeBasemap = nextKey;
+            DashboardState.baseLayers[nextKey].addTo(map);
+            activeLabel.textContent = BASEMAP_DEFS[nextKey].label;
+          }
+          wrap.querySelectorAll('.basemap-option').forEach(function (b) {
+            const isAct = b.getAttribute('data-basemap') === DashboardState.activeBasemap;
+            b.classList.toggle('active', isAct);
+            const icon = b.querySelector('i');
+            if (isAct && !icon) {
+              const chk = document.createElement('i');
+              chk.className = 'bi bi-check2';
+              b.appendChild(chk);
+            } else if (!isAct && icon) {
+              icon.remove();
+            }
+          });
+          menuEl.classList.add('d-none');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      map.on('click', function () {
+        menuEl.classList.add('d-none');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      return wrap;
+    }
+  });
+  new BasemapControl().addTo(map);
 }
 
 function refreshDashboardMapSize() {
@@ -265,7 +401,72 @@ function bindDashboardEvents_() {
     }).catch(function () { return; });
   });
 
-  document.getElementById('dash-btn-download-map').addEventListener('click', downloadDashboardMapPng_);
+  document.getElementById('dash-btn-download-map').addEventListener('click', openExportMapSheet_);
+
+  document.querySelectorAll('.legend-toggle-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const status = btn.getAttribute('data-status');
+      DashboardState.legendVisible[status] = !DashboardState.legendVisible[status];
+      syncLegendToggleButtons_();
+      renderDashboardMapMarkers_(DashboardState.rows);
+    });
+  });
+
+  bindExportMapModalOnce_();
+}
+
+let exportMapModalBound_ = false;
+function bindExportMapModalOnce_() {
+  if (exportMapModalBound_) return;
+  const pngBtn = document.getElementById('btn-export-map-png');
+  const csvBtn = document.getElementById('btn-export-map-csv');
+  const geoBtn = document.getElementById('btn-export-map-geojson');
+  if (!pngBtn || !csvBtn || !geoBtn) return;
+  exportMapModalBound_ = true;
+
+  const closeSheet = function () {
+    const modalEl = document.getElementById('modal-export-map');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+  };
+
+  pngBtn.addEventListener('click', function () {
+    closeSheet();
+    downloadDashboardMapPng_();
+  });
+  csvBtn.addEventListener('click', function () {
+    closeSheet();
+    downloadDashboardCsv_();
+  });
+  geoBtn.addEventListener('click', function () {
+    closeSheet();
+    downloadDashboardGeoJson_();
+  });
+}
+
+function openExportMapSheet_() {
+  bindExportMapModalOnce_();
+  const modalEl = document.getElementById('modal-export-map');
+  if (!modalEl) return;
+  const activeRows = getActiveMapExportRows_();
+  const activeLayers = Object.keys(DashboardState.legendVisible).filter(function (k) {
+    return DashboardState.legendVisible[k];
+  }).map(function (k) {
+    return k === 'Waspada Hujan' ? 'Waspada' : (k === 'Siaga/Ekstrem' ? 'Siaga' : 'Normal');
+  });
+  const sumEl = document.getElementById('export-map-summary');
+  if (sumEl) {
+    sumEl.textContent = activeRows.length + ' titik aktif · Lapisan: ' + (activeLayers.length > 0 ? activeLayers.join(', ') : 'Tidak ada');
+  }
+  bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function syncLegendToggleButtons_() {
+  document.querySelectorAll('.legend-toggle-btn').forEach(function (btn) {
+    const status = btn.getAttribute('data-status');
+    const isOn = Boolean(DashboardState.legendVisible[status]);
+    btn.classList.toggle('is-off', !isOn);
+    btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+  });
 }
 
 function haversineKm_(lat1, lng1, lat2, lng2) {
@@ -541,13 +742,9 @@ function renderDashboardSummary_(summary) {
   document.getElementById('dash-stat-kec').textContent = (summary.kec_count || 0) + ' kecamatan';
 }
 
-function renderDashboardMapMarkers_(rows) {
-  if (!DashboardState.map || !DashboardState.markersLayer) return;
-  DashboardState.markersLayer.clearLayers();
-
+function getActiveVillageMarkers_(rows) {
   const villageMap = {};
   const rank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
-
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     if (r.lat == null || r.lng == null) continue;
@@ -556,23 +753,51 @@ function renderDashboardMapMarkers_(rows) {
       villageMap[r.kode_adm4] = r;
     }
   }
+  const order = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
+  return Object.keys(villageMap).map(function (k) {
+    return villageMap[k];
+  }).sort(function (a, b) {
+    return (order[a.status_cuaca] || 0) - (order[b.status_cuaca] || 0);
+  });
+}
 
-  const keys = Object.keys(villageMap);
+function getActiveMapExportRows_() {
+  return (DashboardState.rows || []).filter(function (r) {
+    return Boolean(DashboardState.legendVisible[r.status_cuaca]);
+  });
+}
+
+function renderDashboardMapMarkers_(rows) {
+  if (!DashboardState.map || !DashboardState.markersNormalLayer) return;
+  DashboardState.markersNormalLayer.clearLayers();
+  DashboardState.markersWaspadaLayer.clearLayers();
+  DashboardState.markersSiagaLayer.clearLayers();
+
+  const allVillageMarkers = getActiveVillageMarkers_(rows);
+  const visibleMarkers = [];
   const bounds = [];
-  const markersArr = [];
-  for (let i = 0; i < keys.length; i++) {
-    const r = villageMap[keys[i]];
-    markersArr.push(r);
-    const color = r.status_cuaca === 'Siaga/Ekstrem'
-      ? '#dc2626'
-      : (r.status_cuaca === 'Waspada Hujan' ? '#d97706' : '#059669');
-    const radius = r.status_cuaca === 'Siaga/Ekstrem' ? 9 : (r.status_cuaca === 'Waspada Hujan' ? 7 : 6);
+
+  for (let i = 0; i < allVillageMarkers.length; i++) {
+    const r = allVillageMarkers[i];
+    if (!DashboardState.legendVisible[r.status_cuaca]) continue;
+    visibleMarkers.push(r);
+
+    const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
+    const isWaspada = r.status_cuaca === 'Waspada Hujan';
+    const color = isSiaga ? '#dc2626' : (isWaspada ? '#d97706' : '#059669');
+    const radius = isSiaga ? 9 : (isWaspada ? 7.5 : 5.5);
+    const pane = isSiaga ? 'paneSiaga' : (isWaspada ? 'paneWaspada' : 'paneNormal');
+    const layerTarget = isSiaga
+      ? DashboardState.markersSiagaLayer
+      : (isWaspada ? DashboardState.markersWaspadaLayer : DashboardState.markersNormalLayer);
+
     const marker = L.circleMarker([r.lat, r.lng], {
+      pane: pane,
       radius: radius,
       color: '#ffffff',
-      weight: 1.5,
+      weight: isSiaga || isWaspada ? 1.8 : 1.1,
       fillColor: color,
-      fillOpacity: 0.92
+      fillOpacity: isSiaga || isWaspada ? 0.94 : 0.78
     });
     const popupHtml =
       '<div style="min-width:200px;font-size:0.82rem;">' +
@@ -585,15 +810,19 @@ function renderDashboardMapMarkers_(rows) {
         '<button type="button" class="btn btn-sm btn-primary rounded-pill w-100 mt-2" onclick="focusHourlyDesa(decodeURIComponent(\'' + encodeURIComponent(r.kecamatan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.desa_kelurahan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.kode_adm4 || '') + '\'))">Lihat Per Jam Desa Ini</button>' +
       '</div>';
     marker.bindPopup(popupHtml);
-    marker.addTo(DashboardState.markersLayer);
+    marker.addTo(layerTarget);
     bounds.push([r.lat, r.lng]);
   }
-  DashboardState.visibleVillageMarkers = markersArr;
+  DashboardState.visibleVillageMarkers = visibleMarkers;
 
   const infoEl = document.getElementById('dash-map-info');
+  const hiddenCount = allVillageMarkers.length - visibleMarkers.length;
   if (bounds.length > 0 && !DashboardState.userGps) {
     DashboardState.map.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
-    if (infoEl) infoEl.textContent = 'Menampilkan ' + bounds.length + ' titik desa/kelurahan sesuai filter aktif.';
+    if (infoEl) {
+      infoEl.textContent = 'Menampilkan ' + bounds.length + ' titik desa/kelurahan' +
+        (hiddenCount > 0 ? ' (' + hiddenCount + ' titik disembunyikan oleh toggle legenda).' : '.');
+    }
   } else if (bounds.length > 0 && DashboardState.userGps) {
     if (infoEl) infoEl.textContent = 'Menampilkan ' + bounds.length + ' titik desa/kelurahan di sekitar lokasi GPS Anda.';
   } else {
@@ -603,9 +832,11 @@ function renderDashboardMapMarkers_(rows) {
     } else if (!DashboardState.userGps) {
       DashboardState.map.setView([-4.12, 104.58], 10);
     }
-    if (infoEl) infoEl.textContent = rows.length === 0
-      ? 'Belum ada data prakiraan cuaca untuk filter ini.'
-      : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.';
+    if (infoEl) {
+      infoEl.textContent = allVillageMarkers.length > 0
+        ? 'Semua lapisan marker sedang dinonaktifkan pada legenda.'
+        : (rows.length === 0 ? 'Belum ada data prakiraan cuaca untuk filter ini.' : 'Data ditemukan tetapi koordinat lat/lng belum lengkap.');
+    }
   }
   setTimeout(refreshDashboardMapSize, 100);
 }
@@ -864,11 +1095,19 @@ async function captureDashboardMapDataUrl(options) {
   const minTy = Math.max(0, Math.floor(topLeftY / 256));
   const maxTy = Math.min(maxTileIdx, Math.floor((topLeftY + height) / 256));
 
+  const basemapDef = BASEMAP_DEFS[DashboardState.activeBasemap] || BASEMAP_DEFS.osm;
+  const subArr = basemapDef.subdomains ? basemapDef.subdomains.split('') : [''];
   const tilePromises = [];
   for (let tx = minTx; tx <= maxTx; tx++) {
     for (let ty = minTy; ty <= maxTy; ty++) {
       tilePromises.push((function (x, y) {
-        const url = 'https://tile.openstreetmap.org/' + zoom + '/' + x + '/' + y + '.png';
+        const sub = subArr[Math.abs(x + y) % subArr.length] || '';
+        const url = basemapDef.url
+          .replace('{s}', sub)
+          .replace('{z}', String(zoom))
+          .replace('{x}', String(x))
+          .replace('{y}', String(y))
+          .replace('{r}', '');
         return loadCorsImage_(url).then(function (img) {
           return { x: x, y: y, img: img };
         });
@@ -963,6 +1202,104 @@ async function captureDashboardMapDataUrl(options) {
   }
 
   return canvas.toDataURL('image/png');
+}
+
+function escapeCsvCell_(val) {
+  const s = String(val == null ? '' : val);
+  if (/[;"\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+function triggerBlobDownload_(content, mimeType, fileName) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+function downloadDashboardCsv_() {
+  const rows = getActiveMapExportRows_();
+  if (rows.length === 0) {
+    showToast('Tidak ada data aktif untuk diekspor ke CSV.', 'warning');
+    return;
+  }
+  const header = ['No', 'Kecamatan', 'Desa', 'Kode_ADM4', 'Latitude', 'Longitude', 'Tanggal', 'Jam', 'Slot', 'Cuaca', 'Suhu_C', 'RH_Persen', 'Angin_kmj', 'Status'];
+  const lines = [header.join(';')];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const kecName = resolveKecName(r.kecamatan, r.kode_adm4);
+    lines.push([
+      i + 1,
+      kecName,
+      r.desa_kelurahan,
+      r.kode_adm4,
+      r.lat != null ? r.lat : '',
+      r.lng != null ? r.lng : '',
+      r.tanggal,
+      r.jam_bmkg,
+      r.slot_waktu,
+      r.cuaca_nama,
+      r.suhu_c,
+      r.rh_persen,
+      r.angin_kmj,
+      r.status_cuaca
+    ].map(escapeCsvCell_).join(';'));
+  }
+  const tgl = DashboardState.filters.tanggal || getTodayIsoWib();
+  triggerBlobDownload_('\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;', 'Koordinat_Cuaca_OKUT_' + tgl + '.csv');
+  showToast('CSV berhasil diunduh (' + rows.length + ' baris).', 'success');
+}
+
+function downloadDashboardGeoJson_() {
+  const rows = getActiveMapExportRows_().filter(function (r) {
+    return r.lat != null && r.lng != null && isFinite(Number(r.lat)) && isFinite(Number(r.lng));
+  });
+  if (rows.length === 0) {
+    showToast('Tidak ada titik berkoordinat aktif untuk diekspor ke GeoJSON.', 'warning');
+    return;
+  }
+  const features = rows.map(function (r, idx) {
+    return {
+      type: 'Feature',
+      geometry: {
+        type: 'Point',
+        coordinates: [Number(r.lng), Number(r.lat)]
+      },
+      properties: {
+        no: idx + 1,
+        kecamatan: resolveKecName(r.kecamatan, r.kode_adm4),
+        desa: r.desa_kelurahan,
+        kode_adm4: r.kode_adm4,
+        tanggal: r.tanggal,
+        jam: r.jam_bmkg,
+        slot: r.slot_waktu,
+        cuaca: r.cuaca_nama,
+        durasi_hujan_jam: Number(r.durasi_hujan_jam) || 0,
+        rentang_hujan: r.rentang_hujan || '-',
+        suhu_c: Number(r.suhu_c) || 0,
+        rh_persen: Number(r.rh_persen) || 0,
+        angin_kmj: Number(r.angin_kmj) || 0,
+        angin_arah: r.angin_arah || '',
+        status: r.status_cuaca
+      }
+    };
+  });
+  const geojson = {
+    type: 'FeatureCollection',
+    name: 'SI_CUACA_OKUT',
+    crs: { type: 'name', properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
+    features: features
+  };
+  const tgl = DashboardState.filters.tanggal || getTodayIsoWib();
+  triggerBlobDownload_(JSON.stringify(geojson, null, 2), 'application/geo+json;charset=utf-8;', 'Spasial_Cuaca_OKUT_' + tgl + '.geojson');
+  showToast('GeoJSON berhasil diunduh (' + features.length + ' titik).', 'success');
 }
 
 async function downloadDashboardMapPng_() {

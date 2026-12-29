@@ -261,6 +261,50 @@
     </div>
   </div>
 
+  <div class="modal fade bottom-sheet-modal" id="modal-export-map" tabindex="-1" aria-labelledby="modal-export-map-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-modal border-0 shadow-lg overflow-hidden">
+        <div class="sheet-drag-handle d-md-none" aria-hidden="true"></div>
+        <div class="modal-header glass-modal-header border-0 py-3 px-4">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-cloud-arrow-down-fill text-primary fs-5"></i>
+            <h2 class="modal-title h6 fw-extrabold mb-0" id="modal-export-map-title">Unduh Peta &amp; Data</h2>
+          </div>
+          <button type="button" class="btn-close modal-close-btn" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="export-map-summary" class="small text-muted mb-3">Mengikuti filter dan toggle legenda aktif di peta.</div>
+          <div class="d-grid gap-2">
+            <button id="btn-export-map-png" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-primary-subtle text-primary"><i class="bi bi-image-fill"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block fw-bold small text-dark">Gambar Peta (PNG)</span>
+                <span class="d-block text-muted" style="font-size:0.74rem;">Tangkapan peta, zoom, basemap &amp; marker aktif dengan footer rapi.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+            <button id="btn-export-map-csv" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-success-subtle text-success"><i class="bi bi-filetype-csv"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block fw-bold small text-dark">Tabel Koordinat (CSV)</span>
+                <span class="d-block text-muted" style="font-size:0.74rem;">UTF-8 BOM pemisah titik koma (;) siap Excel &amp; ArcGIS Add XY Data.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+            <button id="btn-export-map-geojson" type="button" class="export-option-btn">
+              <span class="export-option-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-geo-fill"></i></span>
+              <span class="text-start flex-grow-1">
+                <span class="d-block fw-bold small text-dark">Data Spasial (GeoJSON)</span>
+                <span class="d-block text-muted" style="font-size:0.74rem;">FeatureCollection EPSG:4326 Point untuk ArcGIS / QGIS.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="glass-picker-backdrop" class="glass-picker-backdrop d-none" aria-hidden="true"></div>
   <div id="glass-picker-sheet" class="glass-picker-sheet d-none" role="dialog" aria-modal="true" aria-labelledby="glass-picker-title">
     <div class="sheet-drag-handle" aria-hidden="true"></div>
