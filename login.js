@@ -115,7 +115,7 @@ function renderLoginView() {
     '<div class="login-card">' +
       '<div class="login-header">' +
         '<div class="login-logo"><i class="bi bi-cloud-lightning-rain-fill"></i></div>' +
-        '<h1 class="h4 fw-extrabold mb-1">SI-CUACA OKUT</h1>' +
+        '<h1 class="h4 fw-extrabold mb-1">EWS OKU Timur</h1>' +
         '<p class="small text-white-50 mb-0">Sistem Informasi Peringatan Dini Cuaca<br>BPBD Kabupaten Ogan Komering Ulu Timur</p>' +
       '</div>' +
       '<div class="p-4">' +

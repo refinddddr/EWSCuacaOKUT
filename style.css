@@ -214,8 +214,8 @@ body {
 .app-main-content {
   max-width: 100%;
   overflow-x: clip;
-  padding-top: 118px;
-  padding-bottom: 2rem;
+  padding-top: calc(var(--header-height, 128px) + 16px);
+  padding-bottom: 2.5rem;
 }
 
 .loading-overlay {
@@ -371,7 +371,7 @@ body {
   left: 0;
   right: 0;
   width: 100%;
-  height: 104px;
+  min-height: 60px;
   z-index: 40;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
@@ -653,6 +653,7 @@ body {
   min-width: 0;
 }
 
+.dash-section-title,
 .panel-card h3,
 .section-title {
   font-size: 15px;
@@ -1090,23 +1091,29 @@ body.glass-picker-open {
   border-radius: 999px;
 }
 
+.dash-day-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
 .day-card {
-  flex: 0 0 auto;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
   border: 1px solid var(--glass-border-subtle);
   background: var(--glass-inset);
   color: var(--text-secondary);
   border-radius: 999px;
-  padding: 0.42rem 0.88rem;
-  font-size: 12.5px;
+  padding: 0.48rem 0.5rem;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
-  scroll-snap-align: start;
 }
 
 .day-card:hover {
@@ -1238,14 +1245,142 @@ body.glass-picker-open {
 
 .hour-card {
   flex: 0 0 auto;
-  min-width: 124px;
+  min-width: 132px;
   border: 1px solid var(--glass-border-subtle);
   background: var(--glass-inset);
   color: var(--text);
   border-radius: var(--radius-sm);
-  padding: 0.8rem 0.7rem;
+  padding: 0.82rem 0.72rem;
   text-align: center;
   scroll-snap-align: start;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.hour-card.hc-cerah {
+  background: rgba(250, 204, 21, 0.12);
+  border-color: rgba(234, 179, 8, 0.38);
+}
+
+.hour-card.hc-cerah-berawan {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.hour-card.hc-berawan {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(100, 116, 139, 0.3);
+}
+
+.hour-card.hc-hujan-ringan {
+  background: rgba(56, 189, 248, 0.13);
+  border: 1.5px solid rgba(2, 132, 199, 0.42);
+}
+
+.hour-card.hc-hujan-lebat {
+  background: rgba(249, 115, 22, 0.15);
+  border: 1.5px solid rgba(234, 88, 12, 0.56);
+}
+
+.hour-card.hc-hujan-petir {
+  background: rgba(239, 68, 68, 0.16);
+  border: 1.5px solid rgba(220, 38, 38, 0.65);
+}
+
+[data-theme="dark"] .hour-card.hc-cerah {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.4);
+}
+
+[data-theme="dark"] .hour-card.hc-cerah-berawan {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.34);
+}
+
+[data-theme="dark"] .hour-card.hc-berawan {
+  background: rgba(148, 163, 184, 0.13);
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+[data-theme="dark"] .hour-card.hc-hujan-ringan {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.48);
+}
+
+[data-theme="dark"] .hour-card.hc-hujan-lebat {
+  background: rgba(249, 115, 22, 0.2);
+  border-color: rgba(251, 146, 60, 0.58);
+}
+
+[data-theme="dark"] .hour-card.hc-hujan-petir {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.68);
+}
+
+.hour-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 0.32rem;
+  white-space: nowrap;
+}
+
+.hour-cat-cerah {
+  background: rgba(234, 179, 8, 0.18);
+  color: #a16207;
+}
+
+.hour-cat-cerah-berawan {
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+}
+
+.hour-cat-berawan {
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+}
+
+.hour-cat-hujan-ringan {
+  background: rgba(2, 132, 199, 0.16);
+  color: #0369a1;
+}
+
+.hour-cat-hujan-lebat {
+  background: rgba(234, 88, 12, 0.18);
+  color: #c2410c;
+}
+
+.hour-cat-hujan-petir {
+  background: rgba(220, 38, 38, 0.18);
+  color: #b91c1c;
+}
+
+[data-theme="dark"] .hour-cat-cerah {
+  color: #fde047;
+}
+
+[data-theme="dark"] .hour-cat-cerah-berawan {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .hour-cat-berawan {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .hour-cat-hujan-ringan {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .hour-cat-hujan-lebat {
+  color: #fdba74;
+}
+
+[data-theme="dark"] .hour-cat-hujan-petir {
+  color: #fca5a5;
 }
 
 .hour-card.is-waspada {
@@ -1866,8 +2001,14 @@ small {
   }
 
   .app-main-content {
-    padding-top: 72px;
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(var(--header-height, 68px) + env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 16px));
+  }
+
+  #tab-dashboard,
+  #tab-tabel,
+  #tab-akun {
+    padding-bottom: 12px;
   }
 
   .topbar-row {

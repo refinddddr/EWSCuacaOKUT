@@ -132,15 +132,15 @@ function initDashboardModule() {
 
     '<div class="panel-card px-3 py-2 mb-3">' +
       '<div class="d-flex align-items-center justify-content-between gap-2 mb-2">' +
-        '<div class="fw-semibold small"><i class="bi bi-calendar3 text-primary me-1"></i>Prakiraan Harian</div>' +
+        '<h3 class="dash-section-title mb-0"><i class="bi bi-calendar3 text-primary me-1"></i>Prakiraan Harian</h3>' +
         '<span id="dash-active-date-label" class="small text-muted fw-medium"></span>' +
       '</div>' +
-      '<div id="dash-day-strip" class="h-scroll pb-1"></div>' +
+      '<div id="dash-day-strip" class="dash-day-grid"></div>' +
     '</div>' +
 
     '<div class="panel-card p-3 mb-3">' +
       '<div class="map-toolbar-actions mb-2">' +
-        '<h3 class="mb-0"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</h3>' +
+        '<h3 class="dash-section-title mb-0"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</h3>' +
         '<div class="legend-toggle-bar" role="group" aria-label="Filter lapisan legenda peta">' +
           '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-layer="normal" aria-pressed="false">' +
             '<span class="legend-dot"></span><span>Normal</span>' +
@@ -168,10 +168,10 @@ function initDashboardModule() {
     '<div id="dash-hourly-card" class="panel-card p-3">' +
       '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
         '<div class="min-w-0">' +
-          '<h3 id="dash-hourly-title" class="mb-0 text-truncate"><i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)</h3>' +
+          '<h3 id="dash-hourly-title" class="dash-section-title mb-0 text-truncate"><i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)</h3>' +
           '<div id="dash-hourly-subtitle" class="small text-muted">Menampilkan data per jam BMKG</div>' +
         '</div>' +
-        '<span class="badge rounded-pill bg-light text-secondary border small">Waspada &amp; Ekstrem</span>' +
+        '<span id="dash-hourly-badge" class="badge rounded-pill bg-light text-secondary border small">Semua Prakiraan</span>' +
       '</div>' +
       '<div id="dash-hourly-strip" class="h-scroll"></div>' +
     '</div>';
@@ -984,17 +984,86 @@ function renderDashboardDayStrip_(tanggalList, activeTanggal, selectedWilayah, v
   }
 
   let html = '';
-  for (let i = 0; i < tanggalList.length; i++) {
+  const maxDays = Math.min(tanggalList.length, 3);
+  for (let i = 0; i < maxDays; i++) {
     const tgl = tanggalList[i];
     const lbl = formatDayCardLabel(tgl);
     const activeCls = tgl === activeTanggal ? 'active' : '';
     html +=
       '<button type="button" class="day-card ' + activeCls + '" onclick="selectDashboardDate(\'' + escapeHtml(tgl) + '\')">' +
         '<span>' + escapeHtml(lbl.top) + '</span>' +
-        '<span class="day-pill-sub">' + escapeHtml(lbl.sub) + '</span>' +
       '</button>';
   }
   strip.innerHTML = html;
+}
+
+function getBmkgHourlyCategory_(h) {
+  const code = Number(h.cuaca_kode);
+  const name = String(h.cuaca_nama || '').toLowerCase();
+  const status = String(h.status_cuaca || '');
+
+  if (code === 95 || code === 96 || code === 97 || name.indexOf('petir') !== -1 || name.indexOf('badai') !== -1) {
+    return {
+      cardCls: 'hc-hujan-petir',
+      badgeCls: 'hour-cat-hujan-petir',
+      badgeLabel: 'Siaga/Ekstrem',
+      iconCls: 'bi-cloud-lightning-rain-fill',
+      iconColor: '#dc2626'
+    };
+  }
+  if (code === 61 || code === 62 || code === 63 || name.indexOf('hujan lebat') !== -1 || name.indexOf('hujan sedang') !== -1 || (status === 'Siaga/Ekstrem' && name.indexOf('hujan') !== -1)) {
+    return {
+      cardCls: 'hc-hujan-lebat',
+      badgeCls: 'hour-cat-hujan-lebat',
+      badgeLabel: status === 'Siaga/Ekstrem' ? 'Siaga' : 'Waspada',
+      iconCls: 'bi-cloud-rain-heavy-fill',
+      iconColor: '#ea580c'
+    };
+  }
+  if (code === 60 || name.indexOf('gerimis') !== -1 || name.indexOf('hujan ringan') !== -1 || name.indexOf('hujan') !== -1 || status === 'Waspada Hujan') {
+    return {
+      cardCls: 'hc-hujan-ringan',
+      badgeCls: 'hour-cat-hujan-ringan',
+      badgeLabel: 'Waspada',
+      iconCls: 'bi-cloud-drizzle-fill',
+      iconColor: '#0284c7'
+    };
+  }
+  if (code === 3 || code === 4 || name.indexOf('berawan tebal') !== -1 || name === 'berawan' || name.indexOf('kabut') !== -1 || name.indexOf('asap') !== -1) {
+    return {
+      cardCls: 'hc-berawan',
+      badgeCls: 'hour-cat-berawan',
+      badgeLabel: 'Berawan',
+      iconCls: 'bi-clouds-fill',
+      iconColor: '#64748b'
+    };
+  }
+  if (code === 1 || code === 2 || name.indexOf('cerah berawan') !== -1) {
+    return {
+      cardCls: 'hc-cerah-berawan',
+      badgeCls: 'hour-cat-cerah-berawan',
+      badgeLabel: 'Cerah Berawan',
+      iconCls: 'bi-cloud-sun-fill',
+      iconColor: '#f59e0b'
+    };
+  }
+  if (code === 0 || name.indexOf('cerah') !== -1) {
+    return {
+      cardCls: 'hc-cerah',
+      badgeCls: 'hour-cat-cerah',
+      badgeLabel: 'Cerah',
+      iconCls: 'bi-sun-fill',
+      iconColor: '#eab308'
+    };
+  }
+  const fallback = getWeatherIcon(h.cuaca_nama, h.status_cuaca);
+  return {
+    cardCls: 'hc-berawan',
+    badgeCls: 'hour-cat-berawan',
+    badgeLabel: 'Normal',
+    iconCls: fallback.cls,
+    iconColor: fallback.color
+  };
 }
 
 function selectDashboardDate(tgl) {
@@ -1006,15 +1075,18 @@ function renderDashboardHourlyStrip_(rows, selectedWilayah, villageMissingInCach
   const strip = document.getElementById('dash-hourly-strip');
   const titleEl = document.getElementById('dash-hourly-title');
   const sub = document.getElementById('dash-hourly-subtitle');
+  const badgeEl = document.getElementById('dash-hourly-badge');
   if (!strip) return;
 
+  const activeTanggal = DashboardState.filters.tanggal;
   const clicked = DashboardState.clickedHourlyVillage;
-  const activeRows = (clicked && DashboardState.mapSourceRows && DashboardState.mapSourceRows.length > 0)
+  const poolForPick = (clicked && DashboardState.mapSourceRows && DashboardState.mapSourceRows.length > 0)
     ? DashboardState.mapSourceRows
-    : rows;
+    : (rows && rows.length > 0 ? rows : (DashboardState.mapSourceRows || []));
 
-  if (activeRows.length === 0) {
+  if (poolForPick.length === 0) {
     if (titleEl) titleEl.innerHTML = '<i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)';
+    if (badgeEl) badgeEl.textContent = 'Tidak Ada Data';
     if (selectedWilayah && villageMissingInCache) {
       strip.innerHTML = buildMissingDesaHtml_(selectedWilayah);
       if (sub) sub.textContent = selectedWilayah.desa_kelurahan + ' — Kec. ' + selectedWilayah.kecamatan + ' (' + selectedWilayah.kode_adm4 + ')';
@@ -1031,50 +1103,70 @@ function renderDashboardHourlyStrip_(rows, selectedWilayah, villageMissingInCach
   let targetKode = clicked ? clicked.kode_adm4 : DashboardState.filters.kode_adm4;
   let targetDesa = clicked ? clicked.desa_kelurahan : DashboardState.activeHourlyDesa;
   if (!targetKode && !targetDesa) {
-    let pick = activeRows[0];
+    let pick = poolForPick[0];
     const rank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
-    for (let i = 1; i < activeRows.length; i++) {
-      if ((rank[activeRows[i].status_cuaca] || 0) > (rank[pick.status_cuaca] || 0)) {
-        pick = activeRows[i];
+    for (let i = 1; i < poolForPick.length; i++) {
+      if ((rank[poolForPick[i].status_cuaca] || 0) > (rank[pick.status_cuaca] || 0)) {
+        pick = poolForPick[i];
       }
     }
     targetKode = pick.kode_adm4;
     targetDesa = pick.desa_kelurahan;
   }
 
-  const hourly = activeRows.filter(function (r) {
-    if (targetKode) return r.kode_adm4 === targetKode;
+  const allSource = window.AppState.allWeatherRows || [];
+  let hourly = allSource.filter(function (r) {
+    if (activeTanggal && r.tanggal !== activeTanggal) return false;
+    if (targetKode) return String(r.kode_adm4 || '').trim() === String(targetKode).trim();
     return normalizeNameKey(r.desa_kelurahan) === normalizeNameKey(targetDesa) || compactTextKey(r.desa_kelurahan) === compactTextKey(targetDesa);
   }).sort(function (a, b) {
     return a.jam_bmkg.localeCompare(b.jam_bmkg);
   });
 
-  const first = hourly[0] || activeRows[0];
+  if (hourly.length === 0) {
+    hourly = poolForPick.filter(function (r) {
+      if (targetKode) return String(r.kode_adm4 || '').trim() === String(targetKode).trim();
+      return normalizeNameKey(r.desa_kelurahan) === normalizeNameKey(targetDesa) || compactTextKey(r.desa_kelurahan) === compactTextKey(targetDesa);
+    }).sort(function (a, b) {
+      return a.jam_bmkg.localeCompare(b.jam_bmkg);
+    });
+  }
+
+  const first = hourly[0] || poolForPick[0];
   if (titleEl) {
     const placeName = first.desa_kelurahan + (first.kecamatan ? ', Kec. ' + first.kecamatan : '');
     titleEl.innerHTML = '<i class="bi bi-clock-history text-primary me-1"></i>' + escapeHtml(placeName);
   }
   if (sub) {
-    sub.textContent = 'Prakiraan Per Jam (WIB) · ' + formatTanggalIndo(DashboardState.filters.tanggal);
+    sub.textContent = 'Prakiraan Per Jam (WIB) · ' + formatTanggalIndo(activeTanggal);
+  }
+  if (badgeEl) {
+    const hasNormal = hourly.some(function (x) { return x.status_cuaca === 'Normal'; });
+    const hasAlert = hourly.some(function (x) { return x.status_cuaca !== 'Normal'; });
+    if (hasNormal) {
+      badgeEl.textContent = 'Semua Prakiraan';
+    } else if (hasAlert) {
+      badgeEl.textContent = 'Waspada & Ekstrem';
+    } else {
+      badgeEl.textContent = 'Semua Prakiraan';
+    }
   }
 
   let html = '';
   for (let i = 0; i < hourly.length; i++) {
     const h = hourly[i];
-    const icon = getWeatherIcon(h.cuaca_nama, h.status_cuaca);
-    const alertCls = h.status_cuaca === 'Siaga/Ekstrem'
-      ? 'is-siaga'
-      : (h.status_cuaca === 'Waspada Hujan' ? 'is-waspada' : '');
+    const cat = getBmkgHourlyCategory_(h);
     html +=
-      '<div class="hour-card ' + alertCls + '">' +
-        '<div class="fw-bold small">' + escapeHtml(h.jam_bmkg) + ' WIB</div>' +
-        '<div class="my-2"><i class="bi ' + icon.cls + '" style="font-size:1.7rem;color:' + icon.color + ';"></i></div>' +
-        '<div class="fw-extrabold fs-5 lh-1 mb-1">' + escapeHtml(h.suhu_c) + '°C</div>' +
+      '<div class="hour-card ' + cat.cardCls + '">' +
+        '<div class="fw-semibold small">' + escapeHtml(h.jam_bmkg) + ' WIB</div>' +
+        '<div class="my-2"><i class="bi ' + cat.iconCls + '" style="font-size:1.75rem;color:' + cat.iconColor + ';"></i></div>' +
+        '<div class="fw-bold fs-5 lh-1 mb-1" style="font-variant-numeric:tabular-nums;">' + escapeHtml(h.suhu_c) + '°C</div>' +
         '<div class="small fw-semibold text-truncate mb-1" title="' + escapeHtml(h.cuaca_nama) + '">' + escapeHtml(h.cuaca_nama) + '</div>' +
-        '<div class="text-muted" style="font-size:0.72rem;"><i class="bi bi-droplet-fill text-info"></i> ' + escapeHtml(h.rh_persen) + '%</div>' +
-        '<div class="text-muted" style="font-size:0.72rem;"><i class="bi bi-wind"></i> ' + escapeHtml(h.angin_kmj) + ' km/j ' + escapeHtml(h.angin_arah || '') + '</div>' +
+        '<div class="text-muted" style="font-size:11.5px;"><i class="bi bi-droplet-fill text-info"></i> ' + escapeHtml(h.rh_persen) + '%</div>' +
+        '<div class="text-muted" style="font-size:11.5px;"><i class="bi bi-wind"></i> ' + escapeHtml(h.angin_kmj) + ' km/j ' + escapeHtml(h.angin_arah || '') + '</div>' +
+        '<div><span class="hour-cat-badge ' + cat.badgeCls + '">' + escapeHtml(cat.badgeLabel) + '</span></div>' +
         (Number(h.durasi_hujan_jam) > 0
-          ? '<div class="mt-1 badge bg-dark-subtle text-dark" style="font-size:0.65rem;">' + escapeHtml(h.durasi_hujan_jam) + ' jam</div>'
+          ? '<div class="mt-1 badge bg-dark-subtle text-dark" style="font-size:10.5px;">' + escapeHtml(h.durasi_hujan_jam) + ' jam</div>'
           : '') +
       '</div>';
   }

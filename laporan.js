@@ -402,7 +402,7 @@ function exportLaporanHarianPdf_(rows) {
     '</style></head><body>' +
       '<div class="kop">' +
         '<h1>BADAN PENANGGULANGAN BENCANA DAERAH KABUPATEN OKU TIMUR</h1>' +
-        '<p>Laporan Peringatan Dini Cuaca (SI-CUACA OKUT) · Sumber Data: API BMKG</p>' +
+        '<p>Laporan Peringatan Dini Cuaca (EWS OKU Timur) · Sumber Data: API BMKG</p>' +
       '</div>' +
       '<table class="meta">' +
         '<tr><td><strong>Nomor</strong></td><td>: ' + escapeHtml(nomor) + '</td></tr>' +

@@ -1035,8 +1035,20 @@ function switchTab(tabName) {
   }
 
   initInteractiveEffects(document.getElementById('tab-' + tabName));
+  syncHeaderHeightVar();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function syncHeaderHeightVar() {
+  const header = document.querySelector('.app-topbar');
+  if (!header) return;
+  const h = Math.ceil(header.getBoundingClientRect().height || header.offsetHeight || 0);
+  if (h > 0) {
+    document.documentElement.style.setProperty('--header-height', h + 'px');
+  }
+}
+
+window.syncHeaderHeightVar = syncHeaderHeightVar;
 
 function enterApp(user, options) {
   const opts = options || {};
@@ -1046,6 +1058,8 @@ function enterApp(user, options) {
   updateTopbarUser();
   document.getElementById('view-login').classList.add('d-none');
   document.getElementById('view-app').classList.remove('d-none');
+  requestAnimationFrame(syncHeaderHeightVar);
+  setTimeout(syncHeaderHeightVar, 120);
   window.AppState.dashboardLoaded = false;
   window.AppState.tabelLoaded = false;
   window.AppState.laporanLoaded = false;
@@ -1116,6 +1130,8 @@ async function syncBmkgNow() {
 document.addEventListener('DOMContentLoaded', async function () {
   applyTheme(getSavedTheme());
   initInteractiveEffects(document);
+  syncHeaderHeightVar();
+  window.addEventListener('resize', syncHeaderHeightVar, { passive: true });
   const themeBtn = document.getElementById('btn-theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
 
