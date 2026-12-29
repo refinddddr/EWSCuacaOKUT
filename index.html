@@ -65,10 +65,9 @@
               <i class="bi bi-arrow-repeat"></i><span class="d-none d-md-inline">Sinkron BMKG</span>
             </button>
             <div class="dropdown">
-              <button class="btn btn-sm topbar-user-btn rounded-pill d-inline-flex align-items-center gap-1 gap-sm-2 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <button class="btn btn-sm topbar-user-btn rounded-pill d-inline-flex align-items-center gap-1 fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-person-circle text-primary"></i>
-                <span id="topbar-user-name" class="d-none d-sm-inline text-truncate" style="max-width: 150px;">Pengguna</span>
-                <span id="topbar-user-code" class="badge bg-primary-subtle text-primary">----</span>
+                <span id="topbar-user-name" class="text-truncate" style="max-width: 120px;">Pengguna</span>
               </button>
               <ul class="dropdown-menu dropdown-menu-end glass-dropdown shadow-sm">
                 <li><button class="dropdown-item" type="button" onclick="switchTab('akun')"><i class="bi bi-person-gear me-2"></i>Akun &amp; Identitas</button></li>
@@ -169,6 +168,9 @@
               Selesai / Kembali ke Login
             </button>
           </div>
+        </div>
+        <div class="sheet-sticky-footer d-md-none">
+          <button type="button" class="btn btn-outline-secondary rounded-pill w-100 fw-semibold" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
@@ -281,85 +283,88 @@
             <button id="btn-export-map-png" type="button" class="export-option-btn">
               <span class="export-option-icon bg-primary-subtle text-primary"><i class="bi bi-image-fill"></i></span>
               <span class="text-start flex-grow-1">
-                <span class="d-block fw-bold small text-dark">Gambar Peta (PNG)</span>
-                <span class="d-block text-muted" style="font-size:0.74rem;">Tangkapan peta, zoom, basemap &amp; marker aktif dengan footer rapi.</span>
+                <span class="d-block export-option-title">Gambar Peta (PNG)</span>
+                <span class="d-block export-option-desc">Tangkapan peta, zoom, basemap &amp; marker aktif dengan footer rapi.</span>
               </span>
               <i class="bi bi-chevron-right text-muted"></i>
             </button>
             <button id="btn-export-map-csv" type="button" class="export-option-btn">
               <span class="export-option-icon bg-success-subtle text-success"><i class="bi bi-filetype-csv"></i></span>
               <span class="text-start flex-grow-1">
-                <span class="d-block fw-bold small text-dark">Tabel Koordinat (CSV)</span>
-                <span class="d-block text-muted" style="font-size:0.74rem;">UTF-8 BOM pemisah titik koma (;) siap Excel &amp; ArcGIS Add XY Data.</span>
+                <span class="d-block export-option-title">Tabel Koordinat (CSV)</span>
+                <span class="d-block export-option-desc">UTF-8 BOM pemisah titik koma (;) siap Excel &amp; ArcGIS Add XY Data.</span>
               </span>
               <i class="bi bi-chevron-right text-muted"></i>
             </button>
             <button id="btn-export-map-geojson" type="button" class="export-option-btn">
               <span class="export-option-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-geo-fill"></i></span>
               <span class="text-start flex-grow-1">
-                <span class="d-block fw-bold small text-dark">Data Spasial (GeoJSON)</span>
-                <span class="d-block text-muted" style="font-size:0.74rem;">FeatureCollection EPSG:4326 Point untuk ArcGIS / QGIS.</span>
+                <span class="d-block export-option-title">Data Spasial (GeoJSON)</span>
+                <span class="d-block export-option-desc">FeatureCollection EPSG:4326 Point untuk ArcGIS / QGIS.</span>
               </span>
               <i class="bi bi-chevron-right text-muted"></i>
             </button>
           </div>
+        </div>
+        <div class="sheet-sticky-footer">
+          <button type="button" class="btn btn-outline-secondary rounded-pill w-100 fw-semibold" data-bs-dismiss="modal">Tutup</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="modal fade bottom-sheet-modal" id="modal-laporan-actions" tabindex="-1" aria-labelledby="modal-laporan-actions-title" aria-hidden="true">
+  <div class="modal fade bottom-sheet-modal" id="modal-dash-filter" tabindex="-1" aria-labelledby="modal-dash-filter-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content glass-modal border-0 shadow-lg overflow-hidden">
         <div class="sheet-drag-handle d-md-none" aria-hidden="true"></div>
         <div class="modal-header glass-modal-header border-0 py-3 px-4">
           <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-cloud-arrow-down-fill text-primary fs-5"></i>
-            <h2 class="modal-title h6 mb-0" id="modal-laporan-actions-title">Aksi &amp; Unduh Laporan</h2>
+            <i class="bi bi-funnel-fill text-primary fs-5"></i>
+            <h2 class="modal-title h6 mb-0" id="modal-dash-filter-title">Filter Berlapis Cuaca</h2>
           </div>
-          <button type="button" class="btn-close modal-close-btn" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body p-4">
-          <div id="laporan-actions-summary" class="small text-muted mb-3">Pilih tindakan untuk data cuaca harian yang sedang terpilih.</div>
-          <div class="d-grid gap-2">
-            <button id="btn-save-rekap" type="button" class="export-option-btn">
-              <span class="export-option-icon bg-primary-subtle text-primary"><i class="bi bi-database-add"></i></span>
-              <span class="text-start flex-grow-1">
-                <span class="d-block export-option-title">Simpan ke Rekap Harian</span>
-                <span class="d-block export-option-desc">Arsipkan baris terpilih ke sheet Rekap_Harian tanpa duplikat.</span>
-              </span>
-              <i class="bi bi-chevron-right text-muted"></i>
-            </button>
-            <button id="btn-export-h-doc" type="button" class="export-option-btn">
-              <span class="export-option-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-word-fill"></i></span>
-              <span class="text-start flex-grow-1">
-                <span class="d-block export-option-title">Buat Google Docs / .docx</span>
-                <span class="d-block export-option-desc">Susun dokumen laporan resmi lengkap dengan kop surat.</span>
-              </span>
-              <i class="bi bi-chevron-right text-muted"></i>
-            </button>
-            <button id="btn-export-h-xlsx" type="button" class="export-option-btn">
-              <span class="export-option-icon bg-success-subtle text-success"><i class="bi bi-file-earmark-excel-fill"></i></span>
-              <span class="text-start flex-grow-1">
-                <span class="d-block export-option-title">Unduh Excel / CSV (;)</span>
-                <span class="d-block export-option-desc">Buat berkas spreadsheet .xlsx dari data laporan terpilih.</span>
-              </span>
-              <i class="bi bi-chevron-right text-muted"></i>
-            </button>
-            <button id="btn-gen-png" type="button" class="export-option-btn">
-              <span class="export-option-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-phone-fill"></i></span>
-              <span class="text-start flex-grow-1">
-                <span class="d-block export-option-title">Unduh Infografis PNG</span>
-                <span class="d-block export-option-desc">Generate slide Story WA (1080×1920) lengkap dengan peta aktif.</span>
-              </span>
-              <i class="bi bi-chevron-right text-muted"></i>
-            </button>
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label mb-1">Kecamatan</label>
+              <select id="dash-filter-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label mb-1">Desa / Kelurahan</label>
+              <select id="dash-filter-desa" data-picker="1" data-picker-title="Pilih Desa / Kelurahan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>
+            </div>
+            <div class="col-6">
+              <label class="form-label mb-1">Slot Waktu</label>
+              <select id="dash-filter-slot" data-picker="1" data-picker-title="Pilih Slot Waktu" class="form-select form-select-sm rounded-3">
+                <option value="all">Semua Slot</option>
+                <option value="Pagi">Pagi (06–11)</option>
+                <option value="Siang">Siang (12–15)</option>
+                <option value="Petang">Petang (16–18)</option>
+                <option value="Malam">Malam (19–05)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label mb-1">Kategori Cuaca</label>
+              <select id="dash-filter-status" data-picker="1" data-picker-title="Pilih Kategori Cuaca" class="form-select form-select-sm rounded-3">
+                <option value="all">Semua Status</option>
+                <option value="Normal">Normal</option>
+                <option value="Waspada Hujan">Waspada Hujan</option>
+                <option value="Siaga/Ekstrem">Siaga/Ekstrem</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label mb-1">Durasi Hujan</label>
+              <select id="dash-filter-durasi" data-picker="1" data-picker-title="Pilih Durasi Hujan" class="form-select form-select-sm rounded-3">
+                <option value="all">Semua Durasi</option>
+                <option value="1-2">1–2 jam</option>
+                <option value="3-5">3–5 jam</option>
+                <option value="6+">≥ 6 jam</option>
+              </select>
+            </div>
           </div>
-          <div class="text-center mt-3 pt-2 border-top">
-            <button id="btn-open-canva" type="button" class="btn btn-link btn-sm text-decoration-none p-0 canva-subtle-link">
-              <i class="bi bi-palette me-1"></i>Buka Template Canva
-            </button>
-          </div>
+        </div>
+        <div class="sheet-sticky-footer">
+          <button type="button" class="btn btn-primary rounded-pill w-100 fw-semibold" data-bs-dismiss="modal">Terapkan &amp; Tutup</button>
         </div>
       </div>
     </div>
@@ -370,13 +375,15 @@
     <div class="sheet-drag-handle" aria-hidden="true"></div>
     <div class="glass-picker-header">
       <h2 id="glass-picker-title" class="glass-picker-title mb-0">Pilih Opsi</h2>
-      <button id="btn-glass-picker-close" type="button" class="glass-picker-close-btn">Selesai</button>
     </div>
     <div id="glass-picker-search-wrap" class="glass-picker-search-wrap d-none">
       <i class="bi bi-search glass-picker-search-icon"></i>
       <input id="glass-picker-search" type="search" class="form-control form-control-sm glass-picker-search-input" placeholder="Cari..." autocomplete="off">
     </div>
     <div id="glass-picker-list" class="glass-picker-list" role="listbox"></div>
+    <div class="sheet-sticky-footer">
+      <button id="btn-glass-picker-close" type="button" class="btn btn-primary rounded-pill w-100 fw-semibold">Tutup</button>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

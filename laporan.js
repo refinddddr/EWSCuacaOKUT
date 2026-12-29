@@ -3,7 +3,6 @@ const LaporanState = {
   bulananSummary: null,
   slides: [],
   activeSegment: 'harian',
-  actionsModalBound: false,
   revealObserver: null
 };
 
@@ -87,26 +86,48 @@ function initLaporanModule() {
           '</div>' +
 
           '<div class="panel-card p-3 mb-3">' +
-            '<h3 class="mb-3"><i class="bi bi-file-earmark-check text-primary me-1"></i>Metadata &amp; Aksi Laporan Harian</h3>' +
-            '<div class="row g-2 mb-3">' +
-              '<div class="col-12 col-md-4">' +
-                '<label class="form-label mb-1">Nomor Surat (opsional)</label>' +
-                '<input id="lap-h-nomor" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
-              '</div>' +
-              '<div class="col-12 col-md-8">' +
-                '<label class="form-label mb-1">Perihal (opsional)</label>' +
-                '<input id="lap-h-perihal" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
-              '</div>' +
-              '<div class="col-12">' +
-                '<label class="form-label mb-1">Narasi Ringkasan (opsional)</label>' +
-                '<textarea id="lap-h-ringkasan" rows="2" class="form-control form-control-sm rounded-3" placeholder="Narasi ringkas otomatis dibuat jika dikosongkan..."></textarea>' +
+            '<div class="d-flex align-items-center justify-content-between gap-2 mb-3">' +
+              '<h3 class="mb-0"><i class="bi bi-file-earmark-check text-primary me-1"></i>Aksi Laporan Harian</h3>' +
+            '</div>' +
+
+            '<button id="btn-toggle-lap-metadata" type="button" class="lap-collapse-toggle mb-3 magnetic-btn" aria-expanded="false" aria-controls="lap-metadata-collapse">' +
+              '<span><i class="bi bi-sliders text-primary me-2"></i>Metadata &amp; Filter Laporan</span>' +
+              '<i class="bi bi-chevron-down lap-collapse-chevron text-muted"></i>' +
+            '</button>' +
+
+            '<div id="lap-metadata-collapse" class="d-none mb-3">' +
+              '<div class="row g-2 p-2 rounded-3 glass-inset">' +
+                '<div class="col-12 col-md-4">' +
+                  '<label class="form-label mb-1">Nomor Surat (opsional)</label>' +
+                  '<input id="lap-h-nomor" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
+                '</div>' +
+                '<div class="col-12 col-md-8">' +
+                  '<label class="form-label mb-1">Perihal (opsional)</label>' +
+                  '<input id="lap-h-perihal" type="text" class="form-control form-control-sm rounded-3" placeholder="Otomatis jika dikosongkan">' +
+                '</div>' +
+                '<div class="col-12">' +
+                  '<label class="form-label mb-1">Narasi Ringkasan (opsional)</label>' +
+                  '<textarea id="lap-h-ringkasan" rows="2" class="form-control form-control-sm rounded-3" placeholder="Narasi ringkas otomatis dibuat jika dikosongkan..."></textarea>' +
+                '</div>' +
               '</div>' +
             '</div>' +
 
-            '<div class="d-flex flex-wrap align-items-center gap-2">' +
-              '<button id="btn-laporan-actions" type="button" class="btn btn-primary rounded-pill px-4 fw-semibold magnetic-btn">' +
-                '<i class="bi bi-cloud-arrow-down me-2"></i>Aksi &amp; Unduh Laporan' +
+            '<div class="lap-export-grid mb-2">' +
+              '<button id="btn-export-h-doc" type="button" class="btn btn-primary lap-export-btn magnetic-btn">' +
+                '<i class="bi bi-file-earmark-word"></i><span>Buat DOC</span>' +
               '</button>' +
+              '<button id="btn-export-h-pdf" type="button" class="btn btn-danger lap-export-btn magnetic-btn">' +
+                '<i class="bi bi-file-earmark-pdf"></i><span>Buat PDF</span>' +
+              '</button>' +
+              '<button id="btn-export-h-xlsx" type="button" class="btn btn-success lap-export-btn magnetic-btn">' +
+                '<i class="bi bi-file-earmark-excel"></i><span>Unduh Excel</span>' +
+              '</button>' +
+            '</div>' +
+
+            '<div class="d-flex flex-wrap gap-2 pt-2 border-top">' +
+              '<button id="btn-save-rekap" type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold"><i class="bi bi-database-add me-1"></i>Simpan Rekap</button>' +
+              '<button id="btn-gen-png" type="button" class="btn btn-dark btn-sm rounded-pill fw-semibold"><i class="bi bi-phone me-1"></i>Story WA PNG</button>' +
+              '<button id="btn-open-canva" type="button" class="btn btn-outline-info btn-sm rounded-pill fw-semibold"><i class="bi bi-palette me-1"></i>Canva</button>' +
             '</div>' +
 
             '<div id="lap-h-output" class="mt-3 d-none"></div>' +
@@ -123,7 +144,7 @@ function initLaporanModule() {
               '</button>' +
             '</div>' +
             '<div id="lap-slides-container" class="infografis-canvas-wrap">' +
-              '<div class="small text-muted text-center py-4">Buka menu <strong>Aksi &amp; Unduh Laporan</strong> lalu pilih <strong>Unduh Infografis PNG</strong> untuk membuat slide infografis lengkap dengan peta aktif.</div>' +
+              '<div class="small text-muted text-center py-4">Tekan <strong>Story WA PNG</strong> untuk membuat slide infografis lengkap dengan peta aktif.</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -131,31 +152,36 @@ function initLaporanModule() {
 
       '<div class="tab-pane fade" id="lap-bulanan" role="tabpanel">' +
         '<div class="panel-card p-3 mb-3">' +
-          '<h3 class="mb-3"><i class="bi bi-sliders text-primary me-1"></i>Filter Arsip Rekap_Harian</h3>' +
-          '<div class="row g-2 align-items-end">' +
-            '<div class="col-6 col-md-3">' +
-              '<label class="form-label mb-1">Bulan</label>' +
-              '<select id="lap-b-bulan" data-picker="1" data-picker-title="Pilih Bulan" data-picker-search="1" class="form-select form-select-sm rounded-3">' + monthOptions + '</select>' +
-            '</div>' +
-            '<div class="col-6 col-md-2">' +
-              '<label class="form-label mb-1">Tahun</label>' +
-              '<select id="lap-b-tahun" data-picker="1" data-picker-title="Pilih Tahun" class="form-select form-select-sm rounded-3">' + yearOptions + '</select>' +
-            '</div>' +
-            '<div class="col-6 col-md-3">' +
-              '<label class="form-label mb-1">Kecamatan (opsional)</label>' +
-              '<select id="lap-b-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
-            '</div>' +
-            '<div class="col-6 col-md-2">' +
-              '<label class="form-label mb-1">Status (opsional)</label>' +
-              '<select id="lap-b-status" data-picker="1" data-picker-title="Pilih Status" class="form-select form-select-sm rounded-3">' +
-                '<option value="all">Semua</option>' +
-                '<option value="Waspada Hujan">Waspada Hujan</option>' +
-                '<option value="Siaga/Ekstrem">Siaga/Ekstrem</option>' +
-                '<option value="Normal">Normal</option>' +
-              '</select>' +
-            '</div>' +
-            '<div class="col-12 col-md-2">' +
-              '<button id="btn-load-bulanan" type="button" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold magnetic-btn">Muat Rekap</button>' +
+          '<button id="btn-toggle-lap-b-filter" type="button" class="lap-collapse-toggle" aria-expanded="false" aria-controls="lap-b-filter-collapse">' +
+            '<span><i class="bi bi-sliders text-primary me-2"></i>Filter Arsip Rekap_Harian</span>' +
+            '<i class="bi bi-chevron-down lap-collapse-chevron text-muted"></i>' +
+          '</button>' +
+          '<div id="lap-b-filter-collapse" class="d-none mt-3">' +
+            '<div class="row g-2 align-items-end">' +
+              '<div class="col-6 col-md-3">' +
+                '<label class="form-label mb-1">Bulan</label>' +
+                '<select id="lap-b-bulan" data-picker="1" data-picker-title="Pilih Bulan" data-picker-search="1" class="form-select form-select-sm rounded-3">' + monthOptions + '</select>' +
+              '</div>' +
+              '<div class="col-6 col-md-2">' +
+                '<label class="form-label mb-1">Tahun</label>' +
+                '<select id="lap-b-tahun" data-picker="1" data-picker-title="Pilih Tahun" class="form-select form-select-sm rounded-3">' + yearOptions + '</select>' +
+              '</div>' +
+              '<div class="col-6 col-md-3">' +
+                '<label class="form-label mb-1">Kecamatan (opsional)</label>' +
+                '<select id="lap-b-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
+              '</div>' +
+              '<div class="col-6 col-md-2">' +
+                '<label class="form-label mb-1">Status (opsional)</label>' +
+                '<select id="lap-b-status" data-picker="1" data-picker-title="Pilih Status" class="form-select form-select-sm rounded-3">' +
+                  '<option value="all">Semua</option>' +
+                  '<option value="Waspada Hujan">Waspada Hujan</option>' +
+                  '<option value="Siaga/Ekstrem">Siaga/Ekstrem</option>' +
+                  '<option value="Normal">Normal</option>' +
+                '</select>' +
+              '</div>' +
+              '<div class="col-12 col-md-2">' +
+                '<button id="btn-load-bulanan" type="button" class="btn btn-primary btn-sm rounded-pill w-100 fw-semibold magnetic-btn">Muat Rekap</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -268,50 +294,176 @@ function setLaporanSegment_(segment) {
   }
 }
 
-function openLaporanActionsSheet_() {
-  bindLaporanActionsModalOnce_();
-  const modalEl = document.getElementById('modal-laporan-actions');
-  if (!modalEl) return;
-  const rows = Array.from(window.AppState.selectedMap.values());
-  const sumEl = document.getElementById('laporan-actions-summary');
-  if (sumEl) {
-    sumEl.textContent = rows.length + ' baris cuaca terpilih siap diproses menjadi arsip, dokumen, spreadsheet, atau infografis PNG.';
+function escapeCsvLaporan_(val) {
+  const s = String(val == null ? '' : val);
+  if (/[;"\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
   }
-  bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  return s;
 }
 
-function closeLaporanActionsSheet_() {
-  const modalEl = document.getElementById('modal-laporan-actions');
-  if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+function downloadLaporanHarianCsv_(rows) {
+  if (!rows || rows.length === 0) {
+    showToast('Belum ada data cuaca dipilih.', 'warning');
+    return;
+  }
+  const header = ['No', 'Tanggal', 'Jam_WIB', 'Slot', 'Kecamatan', 'Desa_Kelurahan', 'Kode_ADM4', 'Cuaca', 'Status', 'Durasi_Hujan_Jam', 'Rentang_Hujan', 'Suhu_C', 'RH_Persen', 'Angin_kmj', 'Arah_Angin'];
+  const lines = [header.join(';')];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    lines.push([
+      i + 1,
+      r.tanggal,
+      r.jam_bmkg,
+      r.slot_waktu,
+      resolveKecName(r.kecamatan, r.kode_adm4),
+      r.desa_kelurahan,
+      r.kode_adm4,
+      r.cuaca_nama,
+      r.status_cuaca,
+      Number(r.durasi_hujan_jam) || 0,
+      r.rentang_hujan || '-',
+      Number(r.suhu_c) || 0,
+      Number(r.rh_persen) || 0,
+      Number(r.angin_kmj) || 0,
+      r.angin_arah || ''
+    ].map(escapeCsvLaporan_).join(';'));
+  }
+  const tgl = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'Laporan_Cuaca_OKUT_' + tgl + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  showToast('Excel / CSV (;) berhasil diunduh (' + rows.length + ' baris).', 'success');
 }
 
-function bindLaporanActionsModalOnce_() {
-  if (LaporanState.actionsModalBound) return;
-  const saveBtn = document.getElementById('btn-save-rekap');
-  const docBtn = document.getElementById('btn-export-h-doc');
-  const xlsxBtn = document.getElementById('btn-export-h-xlsx');
-  const pngBtn = document.getElementById('btn-gen-png');
-  const canvaBtn = document.getElementById('btn-open-canva');
-  if (!saveBtn || !docBtn || !xlsxBtn || !pngBtn || !canvaBtn) return;
-  LaporanState.actionsModalBound = true;
+function exportLaporanHarianPdf_(rows) {
+  if (!rows || rows.length === 0) {
+    showToast('Belum ada data cuaca dipilih.', 'warning');
+    return;
+  }
+  const win = window.open('', '_blank', 'width=920,height=720');
+  if (!win) {
+    showToast('Popup diblokir browser. Izinkan popup untuk mencetak PDF.', 'warning');
+    return;
+  }
 
-  saveBtn.addEventListener('click', async function () {
-    closeLaporanActionsSheet_();
-    const rows = Array.from(window.AppState.selectedMap.values());
-    if (rows.length === 0) return;
-    try {
-      const res = await apiRequest('save_rekap', { rows: rows }, {
-        busy: true,
-        busyMessage: 'Menyimpan ke Rekap_Harian...'
-      });
-      showToast('Tersimpan ' + res.saved_count + ' baris baru (dilewati duplikat: ' + res.skipped_count + ').', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  });
+  const u = window.AppState.user || {};
+  const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
+  const tglIndo = formatTanggalIndo(tglIso);
+  const nomor = (document.getElementById('lap-h-nomor') && document.getElementById('lap-h-nomor').value.trim()) || ('BPBD-OKUT/' + tglIso.replace(/-/g, ''));
+  const perihal = (document.getElementById('lap-h-perihal') && document.getElementById('lap-h-perihal').value.trim()) || ('Laporan Prakiraan & Peringatan Dini Cuaca Harian Tanggal ' + tglIndo);
+  const summary = summarizeLocalRows(rows);
+  const ringkasan = (document.getElementById('lap-h-ringkasan') && document.getElementById('lap-h-ringkasan').value.trim()) || ('Berdasarkan data prakiraan cuaca BMKG tanggal ' + tglIndo + ', terdapat ' + summary.total + ' data terpilih di ' + summary.kec_count + ' kecamatan dengan rincian Normal: ' + summary.normal + ', Waspada Hujan: ' + summary.waspada + ', dan Siaga/Ekstrem: ' + summary.siaga + '.');
 
-  docBtn.addEventListener('click', async function () {
-    closeLaporanActionsSheet_();
+  let rowsHtml = '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const kec = resolveKecName(r.kecamatan, r.kode_adm4);
+    const badgeColor = r.status_cuaca === 'Siaga/Ekstrem' ? '#b91c1c' : (r.status_cuaca === 'Waspada Hujan' ? '#b45309' : '#047857');
+    rowsHtml +=
+      '<tr>' +
+        '<td>' + (i + 1) + '</td>' +
+        '<td>' + escapeHtml(kec) + '</td>' +
+        '<td>' + escapeHtml(r.desa_kelurahan) + '</td>' +
+        '<td>' + escapeHtml(r.jam_bmkg) + '</td>' +
+        '<td>' + escapeHtml(r.slot_waktu) + '</td>' +
+        '<td>' + escapeHtml(r.cuaca_nama) + '</td>' +
+        '<td>' + escapeHtml(r.suhu_c) + '°C / ' + escapeHtml(r.rh_persen) + '% / ' + escapeHtml(r.angin_kmj) + ' km/j</td>' +
+        '<td style="font-weight:700;color:' + badgeColor + ';">' + escapeHtml(r.status_cuaca) + '</td>' +
+      '</tr>';
+  }
+
+  const ttdHtml = u.ttd_base64
+    ? '<img src="' + escapeHtml(u.ttd_base64) + '" alt="TTD" style="max-height:64px;display:block;margin:6px auto;">'
+    : '<div style="height:56px;"></div>';
+
+  const html =
+    '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>Laporan Cuaca OKU Timur ' + escapeHtml(tglIndo) + '</title>' +
+    '<style>' +
+      'body{font-family:Inter,Arial,sans-serif;color:#0f172a;margin:24px;font-size:12px;line-height:1.45;}' +
+      '.kop{border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:16px;text-align:center;}' +
+      '.kop h1{margin:0;font-size:16px;letter-spacing:0.3px;}' +
+      '.kop p{margin:3px 0 0;font-size:11px;color:#334155;}' +
+      '.meta td{padding:2px 8px 2px 0;vertical-align:top;}' +
+      '.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;}' +
+      '.kpi div{border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;}' +
+      '.kpi b{display:block;font-size:18px;margin-top:2px;}' +
+      'table.data{width:100%;border-collapse:collapse;margin-top:10px;font-size:10.5px;}' +
+      'table.data th,table.data td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left;}' +
+      'table.data th{background:#0f172a;color:#fff;}' +
+      '.sign{width:240px;margin:28px 0 0 auto;text-align:center;}' +
+      '@media print{body{margin:12px;} @page{size:A4;margin:12mm;}}' +
+    '</style></head><body>' +
+      '<div class="kop">' +
+        '<h1>BADAN PENANGGULANGAN BENCANA DAERAH KABUPATEN OKU TIMUR</h1>' +
+        '<p>Laporan Peringatan Dini Cuaca (SI-CUACA OKUT) · Sumber Data: API BMKG</p>' +
+      '</div>' +
+      '<table class="meta">' +
+        '<tr><td><strong>Nomor</strong></td><td>: ' + escapeHtml(nomor) + '</td></tr>' +
+        '<tr><td><strong>Perihal</strong></td><td>: ' + escapeHtml(perihal) + '</td></tr>' +
+        '<tr><td><strong>Tanggal</strong></td><td>: ' + escapeHtml(tglIndo) + '</td></tr>' +
+      '</table>' +
+      '<p>' + escapeHtml(ringkasan) + '</p>' +
+      '<div class="kpi">' +
+        '<div><span>Terpilih</span><b>' + summary.total + '</b></div>' +
+        '<div><span>Normal</span><b style="color:#047857;">' + summary.normal + '</b></div>' +
+        '<div><span>Waspada Hujan</span><b style="color:#b45309;">' + summary.waspada + '</b></div>' +
+        '<div><span>Siaga/Ekstrem</span><b style="color:#b91c1c;">' + summary.siaga + '</b></div>' +
+      '</div>' +
+      '<table class="data"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa/Kelurahan</th><th>Jam</th><th>Slot</th><th>Cuaca</th><th>T/RH/Angin</th><th>Status</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      '<div class="sign">' +
+        '<div>OKU Timur, ' + escapeHtml(tglIndo) + '</div>' +
+        '<div>' + escapeHtml(u.jabatan || 'Pelapor') + '</div>' +
+        ttdHtml +
+        '<div style="font-weight:700;text-decoration:underline;">' + escapeHtml(u.nama_lengkap || '-') + '</div>' +
+        '<div>NIP. ' + escapeHtml(u.nip || '-') + '</div>' +
+      '</div>' +
+      '<script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script>' +
+    '</body></html>';
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  showToast('Pratinjau PDF siap dicetak / disimpan.', 'success');
+}
+
+function bindLaporanEvents_() {
+  const segHarian = document.getElementById('seg-btn-harian');
+  const segBulanan = document.getElementById('seg-btn-bulanan');
+  if (segHarian) {
+    segHarian.addEventListener('click', function () { setLaporanSegment_('harian'); });
+  }
+  if (segBulanan) {
+    segBulanan.addEventListener('click', function () { setLaporanSegment_('bulanan'); });
+  }
+
+  const toggleMetaBtn = document.getElementById('btn-toggle-lap-metadata');
+  const metaBody = document.getElementById('lap-metadata-collapse');
+  if (toggleMetaBtn && metaBody) {
+    toggleMetaBtn.addEventListener('click', function () {
+      const opening = metaBody.classList.contains('d-none');
+      metaBody.classList.toggle('d-none', !opening);
+      toggleMetaBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
+
+  const toggleBulananFilterBtn = document.getElementById('btn-toggle-lap-b-filter');
+  const bulananFilterBody = document.getElementById('lap-b-filter-collapse');
+  if (toggleBulananFilterBtn && bulananFilterBody) {
+    toggleBulananFilterBtn.addEventListener('click', function () {
+      const opening = bulananFilterBody.classList.contains('d-none');
+      bulananFilterBody.classList.toggle('d-none', !opening);
+      toggleBulananFilterBtn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+    });
+  }
+
+  document.getElementById('btn-export-h-doc').addEventListener('click', async function () {
     const rows = Array.from(window.AppState.selectedMap.values());
     if (rows.length === 0) return;
     try {
@@ -332,32 +484,33 @@ function bindLaporanActionsModalOnce_() {
     }
   });
 
-  xlsxBtn.addEventListener('click', async function () {
-    closeLaporanActionsSheet_();
+  document.getElementById('btn-export-h-pdf').addEventListener('click', function () {
+    const rows = Array.from(window.AppState.selectedMap.values());
+    exportLaporanHarianPdf_(rows);
+  });
+
+  document.getElementById('btn-export-h-xlsx').addEventListener('click', function () {
+    const rows = Array.from(window.AppState.selectedMap.values());
+    downloadLaporanHarianCsv_(rows);
+  });
+
+  document.getElementById('btn-save-rekap').addEventListener('click', async function () {
     const rows = Array.from(window.AppState.selectedMap.values());
     if (rows.length === 0) return;
     try {
-      const res = await apiRequest('export_harian_xlsx', {
-        rows: rows,
-        tanggal: rows[0].tanggal
-      }, {
+      const res = await apiRequest('save_rekap', { rows: rows }, {
         busy: true,
-        busyMessage: 'Menyusun file Excel (.xlsx)...'
+        busyMessage: 'Menyimpan ke Rekap_Harian...'
       });
-      renderExportResult_('lap-h-output', res, 'xlsx');
-      showToast('File Excel laporan harian berhasil dibuat.', 'success');
+      showToast('Tersimpan ' + res.saved_count + ' baris baru (dilewati duplikat: ' + res.skipped_count + ').', 'success');
     } catch (err) {
       showToast(err.message, 'error');
     }
   });
 
-  pngBtn.addEventListener('click', function () {
-    closeLaporanActionsSheet_();
-    generateStoryWaSlides_();
-  });
+  document.getElementById('btn-gen-png').addEventListener('click', generateStoryWaSlides_);
 
-  canvaBtn.addEventListener('click', function () {
-    closeLaporanActionsSheet_();
+  document.getElementById('btn-open-canva').addEventListener('click', function () {
     const url = window.AppState.user && window.AppState.user.canva_template_url
       ? window.AppState.user.canva_template_url.trim()
       : '';
@@ -368,24 +521,6 @@ function bindLaporanActionsModalOnce_() {
     }
     window.open(url, '_blank', 'noopener,noreferrer');
   });
-}
-
-function bindLaporanEvents_() {
-  const segHarian = document.getElementById('seg-btn-harian');
-  const segBulanan = document.getElementById('seg-btn-bulanan');
-  if (segHarian) {
-    segHarian.addEventListener('click', function () { setLaporanSegment_('harian'); });
-  }
-  if (segBulanan) {
-    segBulanan.addEventListener('click', function () { setLaporanSegment_('bulanan'); });
-  }
-
-  const actionsBtn = document.getElementById('btn-laporan-actions');
-  if (actionsBtn) {
-    actionsBtn.addEventListener('click', openLaporanActionsSheet_);
-  }
-
-  bindLaporanActionsModalOnce_();
 
   document.getElementById('btn-download-all-slides').addEventListener('click', async function () {
     const slides = LaporanState.slides || [];

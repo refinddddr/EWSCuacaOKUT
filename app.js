@@ -812,13 +812,44 @@ function durasiText(r) {
   return dur + ' jam (' + escapeHtml(r.rentang_hujan || '-') + ')';
 }
 
+function getSavedNickname(uid) {
+  if (!uid) return '';
+  try {
+    return String(localStorage.getItem('sicuaca_nickname_' + uid) || '').trim();
+  } catch (err) {
+    return '';
+  }
+}
+
+function saveNickname(uid, nickname) {
+  if (!uid) return;
+  try {
+    const val = String(nickname || '').trim();
+    if (val) {
+      localStorage.setItem('sicuaca_nickname_' + uid, val);
+    } else {
+      localStorage.removeItem('sicuaca_nickname_' + uid);
+    }
+  } catch (err) {}
+}
+
+function getUserNickname(user) {
+  if (!user) return 'Pengguna';
+  const uid = String(user.user_id_4digit || '').trim();
+  const savedLocal = getSavedNickname(uid);
+  if (savedLocal) return savedLocal;
+  const fromObj = String(user.nama_panggilan || '').trim();
+  if (fromObj) return fromObj;
+  const full = String(user.nama_lengkap || '').trim();
+  if (!full) return 'Pengguna';
+  return full.split(/\s+/)[0];
+}
+
 function updateTopbarUser() {
   const u = window.AppState.user;
   if (!u) return;
   const nameEl = document.getElementById('topbar-user-name');
-  const codeEl = document.getElementById('topbar-user-code');
-  if (nameEl) nameEl.textContent = u.nama_lengkap || 'Pelapor';
-  if (codeEl) codeEl.textContent = u.user_id_4digit || '----';
+  if (nameEl) nameEl.textContent = getUserNickname(u);
 }
 
 function formatLastUpdatedWib(ts) {
@@ -950,7 +981,7 @@ function applyTiltCard(el, maxAngle) {
 
 function initInteractiveEffects(rootEl) {
   const scope = rootEl || document;
-  scope.querySelectorAll('.magnetic-btn, #btn-laporan-actions, #dash-btn-download-map, #btn-load-bulanan, #btn-tabel-filter, #btn-filter-tabel, [data-magnetic="1"]').forEach(function (btn) {
+  scope.querySelectorAll('.magnetic-btn, #dash-btn-open-filter, #dash-btn-download-map, #btn-load-bulanan, #btn-export-h-doc, #btn-export-h-pdf, #btn-export-h-xlsx, #btn-toggle-lap-metadata, #btn-tabel-filter, #btn-filter-tabel, [data-magnetic="1"]').forEach(function (btn) {
     bindMagneticButton(btn, 5);
   });
   scope.querySelectorAll('#tab-dashboard .aw-widget, #tab-laporan .aw-widget').forEach(function (card) {
@@ -964,26 +995,9 @@ function initInteractiveEffects(rootEl) {
 window.bindMagneticButton = bindMagneticButton;
 window.applyTiltCard = applyTiltCard;
 window.initInteractiveEffects = initInteractiveEffects;
-
-let stickyHeaderScrollBound_ = false;
-function bindStickyHeaderScroll_() {
-  if (stickyHeaderScrollBound_) return;
-  const header = document.querySelector('.app-topbar');
-  if (!header) return;
-  stickyHeaderScrollBound_ = true;
-  let ticking = false;
-  const update = function () {
-    header.classList.toggle('is-scrolled', window.scrollY > 24);
-    ticking = false;
-  };
-  window.addEventListener('scroll', function () {
-    if (!ticking) {
-      ticking = true;
-      window.requestAnimationFrame(update);
-    }
-  }, { passive: true });
-  update();
-}
+window.getSavedNickname = getSavedNickname;
+window.saveNickname = saveNickname;
+window.getUserNickname = getUserNickname;
 
 function switchTab(tabName) {
   window.AppState.activeTab = tabName;
@@ -1101,7 +1115,6 @@ async function syncBmkgNow() {
 
 document.addEventListener('DOMContentLoaded', async function () {
   applyTheme(getSavedTheme());
-  bindStickyHeaderScroll_();
   initInteractiveEffects(document);
   const themeBtn = document.getElementById('btn-theme-toggle');
   if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
@@ -1121,6 +1134,8 @@ document.addEventListener('DOMContentLoaded', async function () {
       apiRequest('login', { user_id_4digit: savedUid }, { skipAuth: true })
         .then(function (res) {
           if (res.user) {
+            const savedNick = getSavedNickname(res.user.user_id_4digit);
+            if (savedNick) res.user.nama_panggilan = savedNick;
             window.AppState.user = res.user;
             saveUserToLocal(res.user);
             updateTopbarUser();

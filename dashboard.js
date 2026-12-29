@@ -57,6 +57,8 @@ const DashboardState = {
     durasi_filter: 'all'
   },
   activeHourlyDesa: '',
+  clickedHourlyVillage: null,
+  filterEventsBound: false,
   rows: [],
   mapSourceRows: [],
   visibleVillageMarkers: [],
@@ -114,104 +116,71 @@ function initDashboardModule() {
       '</div>' +
     '</div>' +
 
-    '<div class="panel-card p-3 mb-3">' +
-      '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
-        '<div class="fw-bold small text-uppercase text-secondary"><i class="bi bi-funnel me-1"></i>Filter Berlapis</div>' +
-        '<div class="d-flex flex-wrap gap-2">' +
-          '<button id="dash-btn-gps" type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold"><i class="bi bi-crosshair me-1"></i>Lokasi Saya (GPS)</button>' +
-          '<button id="dash-btn-reset" type="button" class="btn btn-sm btn-outline-secondary rounded-pill"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</button>' +
-          '<button id="dash-btn-refresh" type="button" class="btn btn-sm btn-primary rounded-pill"><i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang Server</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="row g-2">' +
-        '<div class="col-12 col-md-4 col-lg-3">' +
-          '<label class="form-label small fw-semibold mb-1">Kecamatan</label>' +
-          '<select id="dash-filter-kec" data-picker="1" data-picker-title="Pilih Kecamatan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Kecamatan</option></select>' +
-        '</div>' +
-        '<div class="col-12 col-md-4 col-lg-3">' +
-          '<label class="form-label small fw-semibold mb-1">Desa / Kelurahan</label>' +
-          '<select id="dash-filter-desa" data-picker="1" data-picker-title="Pilih Desa / Kelurahan" data-picker-search="1" class="form-select form-select-sm rounded-3"><option value="all">Semua Desa/Kelurahan</option></select>' +
-        '</div>' +
-        '<div class="col-6 col-md-4 col-lg-2">' +
-          '<label class="form-label small fw-semibold mb-1">Slot Waktu</label>' +
-          '<select id="dash-filter-slot" data-picker="1" data-picker-title="Pilih Slot Waktu" class="form-select form-select-sm rounded-3">' +
-            '<option value="all">Semua Slot</option>' +
-            '<option value="Pagi">Pagi (06–11)</option>' +
-            '<option value="Siang">Siang (12–15)</option>' +
-            '<option value="Petang">Petang (16–18)</option>' +
-            '<option value="Malam">Malam (19–05)</option>' +
-          '</select>' +
-        '</div>' +
-        '<div class="col-6 col-md-6 col-lg-2">' +
-          '<label class="form-label small fw-semibold mb-1">Kategori Cuaca</label>' +
-          '<select id="dash-filter-status" data-picker="1" data-picker-title="Pilih Kategori Cuaca" class="form-select form-select-sm rounded-3">' +
-            '<option value="all">Semua Status</option>' +
-            '<option value="Normal">Normal</option>' +
-            '<option value="Waspada Hujan">Waspada Hujan</option>' +
-            '<option value="Siaga/Ekstrem">Siaga/Ekstrem</option>' +
-          '</select>' +
-        '</div>' +
-        '<div class="col-12 col-md-6 col-lg-2">' +
-          '<label class="form-label small fw-semibold mb-1">Durasi Hujan</label>' +
-          '<select id="dash-filter-durasi" data-picker="1" data-picker-title="Pilih Durasi Hujan" class="form-select form-select-sm rounded-3">' +
-            '<option value="all">Semua Durasi</option>' +
-            '<option value="1-2">1–2 jam</option>' +
-            '<option value="3-5">3–5 jam</option>' +
-            '<option value="6+">≥ 6 jam</option>' +
-          '</select>' +
-        '</div>' +
+    '<div class="panel-card p-2 p-sm-3 mb-3">' +
+      '<div class="dash-toolbar-row">' +
+        '<button id="dash-btn-open-filter" type="button" class="btn btn-primary dash-toolbar-btn magnetic-btn">' +
+          '<i class="bi bi-funnel-fill"></i><span>Filter</span><span id="dash-filter-badge" class="dash-filter-badge d-none">0</span>' +
+        '</button>' +
+        '<button id="dash-btn-gps" type="button" class="btn btn-outline-success dash-toolbar-btn">' +
+          '<i class="bi bi-crosshair"></i><span>GPS</span>' +
+        '</button>' +
+        '<button id="dash-btn-reset" type="button" class="btn btn-outline-secondary dash-toolbar-btn">' +
+          '<i class="bi bi-arrow-counterclockwise"></i><span>Reset</span>' +
+        '</button>' +
       '</div>' +
     '</div>' +
 
-    '<div class="panel-card p-3 mb-3">' +
-      '<div class="d-flex align-items-center justify-content-between mb-2">' +
-        '<div class="fw-bold"><i class="bi bi-calendar3 text-primary me-1"></i>Prakiraan Harian</div>' +
-        '<span id="dash-active-date-label" class="small text-muted fw-semibold"></span>' +
+    '<div class="panel-card px-3 py-2 mb-3">' +
+      '<div class="d-flex align-items-center justify-content-between gap-2 mb-2">' +
+        '<div class="fw-semibold small"><i class="bi bi-calendar3 text-primary me-1"></i>Prakiraan Harian</div>' +
+        '<span id="dash-active-date-label" class="small text-muted fw-medium"></span>' +
       '</div>' +
-      '<div id="dash-day-strip" class="h-scroll"></div>' +
+      '<div id="dash-day-strip" class="h-scroll pb-1"></div>' +
     '</div>' +
 
     '<div class="panel-card p-3 mb-3">' +
-      '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
-        '<div>' +
-          '<div class="fw-bold"><i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)</div>' +
-          '<div id="dash-hourly-subtitle" class="small text-muted">Menampilkan data per jam BMKG</div>' +
-        '</div>' +
-        '<span class="badge rounded-pill bg-light text-secondary border small">Highlight otomatis Waspada &amp; Ekstrem</span>' +
-      '</div>' +
-      '<div id="dash-hourly-strip" class="h-scroll"></div>' +
-    '</div>' +
-
-    '<div class="panel-card p-3">' +
       '<div class="map-toolbar-actions mb-2">' +
-        '<div class="fw-bold"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</div>' +
-        '<div class="d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-2">' +
-          '<div class="legend-toggle-bar" role="group" aria-label="Filter lapisan legenda peta">' +
-            '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-layer="normal" aria-pressed="false">' +
-              '<span class="legend-dot"></span><span>Normal</span>' +
-            '</button>' +
-            '<button id="legend-toggle-waspada" type="button" class="legend-toggle-btn is-waspada" data-layer="waspada" aria-pressed="true">' +
-              '<span class="legend-dot"></span><span>Waspada</span>' +
-            '</button>' +
-            '<button id="legend-toggle-siaga" type="button" class="legend-toggle-btn is-siaga" data-layer="siaga" aria-pressed="true">' +
-              '<span class="legend-dot"></span><span>Siaga</span>' +
-            '</button>' +
-            '<button id="legend-toggle-batas" type="button" class="legend-toggle-btn is-batas d-none" aria-pressed="true">' +
-              '<span class="legend-dot"></span><span>Batas</span>' +
-            '</button>' +
-          '</div>' +
-          '<button id="dash-btn-download-map" type="button" class="btn btn-sm btn-dark rounded-pill px-3 fw-semibold">' +
-            '<i class="bi bi-cloud-arrow-down me-1"></i>Unduh Peta &amp; Data' +
+        '<h3 class="mb-0"><i class="bi bi-map-fill text-primary me-1"></i>Peta Sebaran Cuaca OKU Timur</h3>' +
+        '<div class="legend-toggle-bar" role="group" aria-label="Filter lapisan legenda peta">' +
+          '<button id="legend-toggle-normal" type="button" class="legend-toggle-btn is-normal is-off" data-layer="normal" aria-pressed="false">' +
+            '<span class="legend-dot"></span><span>Normal</span>' +
+          '</button>' +
+          '<button id="legend-toggle-waspada" type="button" class="legend-toggle-btn is-waspada" data-layer="waspada" aria-pressed="true">' +
+            '<span class="legend-dot"></span><span>Waspada</span>' +
+          '</button>' +
+          '<button id="legend-toggle-siaga" type="button" class="legend-toggle-btn is-siaga" data-layer="siaga" aria-pressed="true">' +
+            '<span class="legend-dot"></span><span>Siaga</span>' +
+          '</button>' +
+          '<button id="legend-toggle-batas" type="button" class="legend-toggle-btn is-batas d-none" aria-pressed="true">' +
+            '<span class="legend-dot"></span><span>Batas</span>' +
           '</button>' +
         '</div>' +
       '</div>' +
       '<div id="dashboard-map"></div>' +
-      '<div id="dash-map-info" class="small text-muted mt-2">Menampilkan marker sesuai filter dan toggle legenda aktif.</div>' +
+      '<div id="dash-map-info" class="small text-muted mt-2 mb-2">Ketuk titik desa pada peta untuk melihat prakiraan per jam di bawah.</div>' +
+      '<div class="d-flex justify-content-md-end">' +
+        '<button id="dash-btn-download-map" type="button" class="btn btn-dark rounded-pill px-4 fw-semibold dash-download-full magnetic-btn">' +
+          '<i class="bi bi-cloud-arrow-down me-1"></i>Unduh Peta &amp; Data' +
+        '</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div id="dash-hourly-card" class="panel-card p-3">' +
+      '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">' +
+        '<div class="min-w-0">' +
+          '<h3 id="dash-hourly-title" class="mb-0 text-truncate"><i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)</h3>' +
+          '<div id="dash-hourly-subtitle" class="small text-muted">Menampilkan data per jam BMKG</div>' +
+        '</div>' +
+        '<span class="badge rounded-pill bg-light text-secondary border small">Waspada &amp; Ekstrem</span>' +
+      '</div>' +
+      '<div id="dash-hourly-strip" class="h-scroll"></div>' +
     '</div>';
 
   initDashboardMap_();
   bindDashboardEvents_();
-  if (typeof enhanceGlassSelects === 'function') enhanceGlassSelects(container);
+  const filterModalEl = document.getElementById('modal-dash-filter');
+  if (typeof enhanceGlassSelects === 'function' && filterModalEl) enhanceGlassSelects(filterModalEl);
+  updateDashboardFilterBadge_();
   renderDashboardFromCache();
 }
 
@@ -377,65 +346,100 @@ function refreshDashboardMapSize() {
   }
 }
 
+function updateDashboardFilterBadge_() {
+  const badge = document.getElementById('dash-filter-badge');
+  if (!badge) return;
+  let count = 0;
+  if (DashboardState.filters.kecamatan && DashboardState.filters.kecamatan !== 'all') count++;
+  if (DashboardState.filters.desa_kelurahan && DashboardState.filters.desa_kelurahan !== 'all') count++;
+  if (DashboardState.filters.slot_waktu && DashboardState.filters.slot_waktu !== 'all') count++;
+  if (DashboardState.filters.status_cuaca && DashboardState.filters.status_cuaca !== 'all') count++;
+  if (DashboardState.filters.durasi_filter && DashboardState.filters.durasi_filter !== 'all') count++;
+  badge.textContent = String(count);
+  badge.classList.toggle('d-none', count === 0);
+}
+
 function bindDashboardEvents_() {
+  const openFilterBtn = document.getElementById('dash-btn-open-filter');
+  if (openFilterBtn) {
+    openFilterBtn.addEventListener('click', function () {
+      const modalEl = document.getElementById('modal-dash-filter');
+      if (modalEl) {
+        if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(modalEl);
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    });
+  }
+
   const kecEl = document.getElementById('dash-filter-kec');
   const desaEl = document.getElementById('dash-filter-desa');
   const slotEl = document.getElementById('dash-filter-slot');
   const statusEl = document.getElementById('dash-filter-status');
   const durasiEl = document.getElementById('dash-filter-durasi');
 
-  kecEl.addEventListener('change', function () {
-    DashboardState.filters.kecamatan = kecEl.value;
-    DashboardState.filters.desa_kelurahan = 'all';
-    DashboardState.filters.kode_adm4 = '';
-    DashboardState.activeHourlyDesa = '';
-    populateDashboardDesaOptions_();
-    renderDashboardFromCache();
-  });
+  if (!DashboardState.filterEventsBound && kecEl && desaEl && slotEl && statusEl && durasiEl) {
+    DashboardState.filterEventsBound = true;
 
-  desaEl.addEventListener('change', function () {
-    DashboardState.filters.desa_kelurahan = desaEl.value;
-    if (desaEl.value === 'all') {
+    kecEl.addEventListener('change', function () {
+      DashboardState.filters.kecamatan = kecEl.value;
+      DashboardState.filters.desa_kelurahan = 'all';
       DashboardState.filters.kode_adm4 = '';
       DashboardState.activeHourlyDesa = '';
-    } else {
-      const matched = findWilayahEntry(DashboardState.filters.kecamatan, desaEl.value);
-      DashboardState.filters.kode_adm4 = matched ? matched.kode_adm4 : '';
-      DashboardState.activeHourlyDesa = desaEl.value;
-      if (matched && DashboardState.filters.kecamatan === 'all' && matched.kecamatan) {
-        DashboardState.filters.kecamatan = matched.kecamatan;
-        kecEl.value = matched.kecamatan;
-        populateDashboardDesaOptions_();
+      DashboardState.clickedHourlyVillage = null;
+      populateDashboardDesaOptions_();
+      updateDashboardFilterBadge_();
+      renderDashboardFromCache();
+    });
+
+    desaEl.addEventListener('change', function () {
+      DashboardState.filters.desa_kelurahan = desaEl.value;
+      DashboardState.clickedHourlyVillage = null;
+      if (desaEl.value === 'all') {
+        DashboardState.filters.kode_adm4 = '';
+        DashboardState.activeHourlyDesa = '';
+      } else {
+        const matched = findWilayahEntry(DashboardState.filters.kecamatan, desaEl.value);
+        DashboardState.filters.kode_adm4 = matched ? matched.kode_adm4 : '';
+        DashboardState.activeHourlyDesa = desaEl.value;
+        if (matched && DashboardState.filters.kecamatan === 'all' && matched.kecamatan) {
+          DashboardState.filters.kecamatan = matched.kecamatan;
+          kecEl.value = matched.kecamatan;
+          populateDashboardDesaOptions_();
+        }
       }
-    }
-    renderDashboardFromCache();
-  });
+      updateDashboardFilterBadge_();
+      renderDashboardFromCache();
+    });
 
-  slotEl.addEventListener('change', function () {
-    DashboardState.filters.slot_waktu = slotEl.value;
-    renderDashboardFromCache();
-  });
+    slotEl.addEventListener('change', function () {
+      DashboardState.filters.slot_waktu = slotEl.value;
+      updateDashboardFilterBadge_();
+      renderDashboardFromCache();
+    });
 
-  statusEl.addEventListener('change', function () {
-    const val = statusEl.value;
-    DashboardState.filters.status_cuaca = val;
-    if (val === 'Siaga/Ekstrem') {
-      DashboardState.mapLayerActive = { normal: false, waspada: false, siaga: true };
-    } else if (val === 'Waspada Hujan') {
-      DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: false };
-    } else if (val === 'Normal') {
-      DashboardState.mapLayerActive = { normal: true, waspada: false, siaga: false };
-    } else {
-      DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: true };
-    }
-    syncLegendToggleButtons_();
-    renderDashboardFromCache();
-  });
+    statusEl.addEventListener('change', function () {
+      const val = statusEl.value;
+      DashboardState.filters.status_cuaca = val;
+      if (val === 'Siaga/Ekstrem') {
+        DashboardState.mapLayerActive = { normal: false, waspada: false, siaga: true };
+      } else if (val === 'Waspada Hujan') {
+        DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: false };
+      } else if (val === 'Normal') {
+        DashboardState.mapLayerActive = { normal: true, waspada: false, siaga: false };
+      } else {
+        DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: true };
+      }
+      syncLegendToggleButtons_();
+      updateDashboardFilterBadge_();
+      renderDashboardFromCache();
+    });
 
-  durasiEl.addEventListener('change', function () {
-    DashboardState.filters.durasi_filter = durasiEl.value;
-    renderDashboardFromCache();
-  });
+    durasiEl.addEventListener('change', function () {
+      DashboardState.filters.durasi_filter = durasiEl.value;
+      updateDashboardFilterBadge_();
+      renderDashboardFromCache();
+    });
+  }
 
   document.getElementById('dash-btn-gps').addEventListener('click', locateUserByGps_);
 
@@ -451,25 +455,20 @@ function bindDashboardEvents_() {
     };
     DashboardState.mapLayerActive = { normal: false, waspada: true, siaga: true };
     DashboardState.activeHourlyDesa = '';
+    DashboardState.clickedHourlyVillage = null;
     DashboardState.userGps = null;
     if (DashboardState.gpsLayer) DashboardState.gpsLayer.clearLayers();
-    kecEl.value = 'all';
+    if (kecEl) kecEl.value = 'all';
     populateDashboardDesaOptions_();
-    desaEl.value = 'all';
-    slotEl.value = 'all';
-    statusEl.value = 'all';
-    durasiEl.value = 'all';
+    if (desaEl) desaEl.value = 'all';
+    if (slotEl) slotEl.value = 'all';
+    if (statusEl) statusEl.value = 'all';
+    if (durasiEl) durasiEl.value = 'all';
     syncLegendToggleButtons_();
-    if (typeof syncAllGlassSelectTriggers === 'function') syncAllGlassSelectTriggers(document.getElementById('tab-dashboard'));
+    updateDashboardFilterBadge_();
+    const filterModalEl = document.getElementById('modal-dash-filter');
+    if (typeof syncAllGlassSelectTriggers === 'function' && filterModalEl) syncAllGlassSelectTriggers(filterModalEl);
     renderDashboardFromCache();
-  });
-
-  document.getElementById('dash-btn-refresh').addEventListener('click', function () {
-    DashboardState.fallbackTriedCodes.clear();
-    DashboardState.fallbackErrors = {};
-    fetchBootstrapData(true).then(function () {
-      showToast('Data berhasil diperbarui dari server.', 'success');
-    }).catch(function () { return; });
   });
 
   document.getElementById('dash-btn-download-map').addEventListener('click', openExportMapSheet_);
@@ -892,17 +891,9 @@ function renderMap() {
       fillColor: color,
       fillOpacity: isSiaga || isWaspada ? 0.94 : 0.78
     });
-    const popupHtml =
-      '<div style="min-width:200px;font-size:0.82rem;">' +
-        '<div class="fw-bold">' + escapeHtml(r.desa_kelurahan) + '</div>' +
-        '<div class="text-muted mb-1">Kec. ' + escapeHtml(r.kecamatan) + ' · ' + escapeHtml(r.kode_adm4) + '</div>' +
-        '<div class="mb-1">' + statusBadgeHtml(r.status_cuaca) + '</div>' +
-        '<div><strong>Cuaca:</strong> ' + escapeHtml(r.cuaca_nama) + ' (' + escapeHtml(r.jam_bmkg) + ' WIB)</div>' +
-        '<div><strong>Hujan Berturut:</strong> ' + durasiText(r) + '</div>' +
-        '<div><strong>Suhu/RH/Angin:</strong> ' + escapeHtml(r.suhu_c) + '°C · ' + escapeHtml(r.rh_persen) + '% · ' + escapeHtml(r.angin_kmj) + ' km/j</div>' +
-        '<button type="button" class="btn btn-sm btn-primary rounded-pill w-100 mt-2" onclick="focusHourlyDesa(decodeURIComponent(\'' + encodeURIComponent(r.kecamatan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.desa_kelurahan || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(r.kode_adm4 || '') + '\'))">Lihat Per Jam Desa Ini</button>' +
-      '</div>';
-    marker.bindPopup(popupHtml);
+    marker.on('click', function () {
+      selectMapVillageHourly_(r);
+    });
     marker.addTo(layerTarget);
     bounds.push([r.lat, r.lng]);
   }
@@ -938,12 +929,28 @@ function renderDashboardMapMarkers_() {
   renderMap();
 }
 
+function selectMapVillageHourly_(r) {
+  DashboardState.clickedHourlyVillage = {
+    kecamatan: resolveKecName(r.kecamatan, r.kode_adm4),
+    desa_kelurahan: r.desa_kelurahan || '',
+    kode_adm4: r.kode_adm4 || ''
+  };
+  renderDashboardHourlyStrip_(DashboardState.mapSourceRows || DashboardState.rows, DashboardState.clickedHourlyVillage, false);
+  const hourlyCard = document.getElementById('dash-hourly-card');
+  if (hourlyCard) {
+    hourlyCard.classList.remove('is-updated');
+    void hourlyCard.offsetWidth;
+    hourlyCard.classList.add('is-updated');
+  }
+}
+
 function focusHourlyDesa(kec, desa, kodeAdm4) {
-  DashboardState.activeHourlyDesa = desa;
-  DashboardState.filters.kecamatan = kec;
-  DashboardState.filters.desa_kelurahan = desa;
-  DashboardState.filters.kode_adm4 = kodeAdm4 || '';
-  renderDashboardFromCache();
+  DashboardState.clickedHourlyVillage = {
+    kecamatan: kec || '',
+    desa_kelurahan: desa || '',
+    kode_adm4: kodeAdm4 || ''
+  };
+  renderDashboardHourlyStrip_(DashboardState.mapSourceRows || DashboardState.rows, DashboardState.clickedHourlyVillage, false);
 }
 
 function buildMissingDesaHtml_(wilayah) {
@@ -983,9 +990,8 @@ function renderDashboardDayStrip_(tanggalList, activeTanggal, selectedWilayah, v
     const activeCls = tgl === activeTanggal ? 'active' : '';
     html +=
       '<button type="button" class="day-card ' + activeCls + '" onclick="selectDashboardDate(\'' + escapeHtml(tgl) + '\')">' +
-        '<div class="fw-bold small">' + escapeHtml(lbl.top) + '</div>' +
-        '<div class="text-muted" style="font-size:0.75rem;">' + escapeHtml(lbl.sub) + '</div>' +
-        '<div class="mt-2 small fw-semibold text-primary"><i class="bi bi-cloud-sun me-1"></i>Lihat</div>' +
+        '<span>' + escapeHtml(lbl.top) + '</span>' +
+        '<span class="day-pill-sub">' + escapeHtml(lbl.sub) + '</span>' +
       '</button>';
   }
   strip.innerHTML = html;
@@ -998,10 +1004,17 @@ function selectDashboardDate(tgl) {
 
 function renderDashboardHourlyStrip_(rows, selectedWilayah, villageMissingInCache) {
   const strip = document.getElementById('dash-hourly-strip');
+  const titleEl = document.getElementById('dash-hourly-title');
   const sub = document.getElementById('dash-hourly-subtitle');
   if (!strip) return;
 
-  if (rows.length === 0) {
+  const clicked = DashboardState.clickedHourlyVillage;
+  const activeRows = (clicked && DashboardState.mapSourceRows && DashboardState.mapSourceRows.length > 0)
+    ? DashboardState.mapSourceRows
+    : rows;
+
+  if (activeRows.length === 0) {
+    if (titleEl) titleEl.innerHTML = '<i class="bi bi-clock-history text-primary me-1"></i>Prakiraan Per Jam (WIB)';
     if (selectedWilayah && villageMissingInCache) {
       strip.innerHTML = buildMissingDesaHtml_(selectedWilayah);
       if (sub) sub.textContent = selectedWilayah.desa_kelurahan + ' — Kec. ' + selectedWilayah.kecamatan + ' (' + selectedWilayah.kode_adm4 + ')';
@@ -1015,30 +1028,34 @@ function renderDashboardHourlyStrip_(rows, selectedWilayah, villageMissingInCach
     return;
   }
 
-  let targetKode = DashboardState.filters.kode_adm4;
-  let targetDesa = DashboardState.activeHourlyDesa;
+  let targetKode = clicked ? clicked.kode_adm4 : DashboardState.filters.kode_adm4;
+  let targetDesa = clicked ? clicked.desa_kelurahan : DashboardState.activeHourlyDesa;
   if (!targetKode && !targetDesa) {
-    let pick = rows[0];
+    let pick = activeRows[0];
     const rank = { 'Normal': 1, 'Waspada Hujan': 2, 'Siaga/Ekstrem': 3 };
-    for (let i = 1; i < rows.length; i++) {
-      if ((rank[rows[i].status_cuaca] || 0) > (rank[pick.status_cuaca] || 0)) {
-        pick = rows[i];
+    for (let i = 1; i < activeRows.length; i++) {
+      if ((rank[activeRows[i].status_cuaca] || 0) > (rank[pick.status_cuaca] || 0)) {
+        pick = activeRows[i];
       }
     }
     targetKode = pick.kode_adm4;
     targetDesa = pick.desa_kelurahan;
   }
 
-  const hourly = rows.filter(function (r) {
+  const hourly = activeRows.filter(function (r) {
     if (targetKode) return r.kode_adm4 === targetKode;
     return normalizeNameKey(r.desa_kelurahan) === normalizeNameKey(targetDesa) || compactTextKey(r.desa_kelurahan) === compactTextKey(targetDesa);
   }).sort(function (a, b) {
     return a.jam_bmkg.localeCompare(b.jam_bmkg);
   });
 
+  const first = hourly[0] || activeRows[0];
+  if (titleEl) {
+    const placeName = first.desa_kelurahan + (first.kecamatan ? ', Kec. ' + first.kecamatan : '');
+    titleEl.innerHTML = '<i class="bi bi-clock-history text-primary me-1"></i>' + escapeHtml(placeName);
+  }
   if (sub) {
-    const first = hourly[0] || rows[0];
-    sub.textContent = first.desa_kelurahan + (first.kecamatan ? ' — Kec. ' + first.kecamatan : '') + ' (' + formatTanggalIndo(DashboardState.filters.tanggal) + ')';
+    sub.textContent = 'Prakiraan Per Jam (WIB) · ' + formatTanggalIndo(DashboardState.filters.tanggal);
   }
 
   let html = '';

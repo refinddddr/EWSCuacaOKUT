@@ -29,9 +29,15 @@ function initAkunModule() {
           '</div>' +
 
           '<form id="form-akun-profil">' +
-            '<div class="mb-3">' +
-              '<label for="akun-nama" class="form-label small fw-semibold">Nama Lengkap &amp; Gelar</label>' +
-              '<input id="akun-nama" type="text" class="form-control rounded-3" required>' +
+            '<div class="row g-3 mb-3">' +
+              '<div class="col-12 col-md-7">' +
+                '<label for="akun-nama" class="form-label small fw-semibold">Nama Lengkap &amp; Gelar</label>' +
+                '<input id="akun-nama" type="text" class="form-control rounded-3" required>' +
+              '</div>' +
+              '<div class="col-12 col-md-5">' +
+                '<label for="akun-panggilan" class="form-label small fw-semibold">Nama Panggilan</label>' +
+                '<input id="akun-panggilan" type="text" maxlength="24" class="form-control rounded-3" placeholder="Otomatis dari kata pertama">' +
+              '</div>' +
             '</div>' +
             '<div class="row g-3 mb-3">' +
               '<div class="col-12 col-md-6">' +
@@ -126,21 +132,27 @@ function bindAkunEvents_() {
 
   document.getElementById('form-akun-profil').addEventListener('submit', async function (e) {
     e.preventDefault();
+    const nicknameInput = document.getElementById('akun-panggilan').value.trim();
     const payload = {
       nama_lengkap: document.getElementById('akun-nama').value.trim(),
+      nama_panggilan: nicknameInput,
       nip: document.getElementById('akun-nip').value.trim(),
       jabatan: document.getElementById('akun-jabatan').value.trim(),
       unit_kerja: document.getElementById('akun-unit').value.trim(),
       canva_template_url: document.getElementById('akun-canva').value.trim(),
       show_ttd_png: document.getElementById('akun-show-ttd').checked
     };
+    const uid = window.AppState.user ? String(window.AppState.user.user_id_4digit || '').trim() : '';
     try {
       const res = await apiRequest('update_profile', payload, {
         busy: true,
         busyMessage: 'Menyimpan profil...'
       });
-      window.AppState.user = res.user;
-      if (typeof saveUserToLocal === 'function') saveUserToLocal(res.user);
+      if (typeof saveNickname === 'function') saveNickname(uid, nicknameInput);
+      const updatedUser = Object.assign({}, res.user || window.AppState.user || {});
+      updatedUser.nama_panggilan = nicknameInput;
+      window.AppState.user = updatedUser;
+      if (typeof saveUserToLocal === 'function') saveUserToLocal(updatedUser);
       updateTopbarUser();
       renderAkunFormValues();
       showToast('Profil berhasil diperbarui.', 'success');
@@ -217,6 +229,11 @@ function renderAkunFormValues() {
   if (!u) return;
   document.getElementById('akun-code-display').textContent = u.user_id_4digit || '----';
   document.getElementById('akun-nama').value = u.nama_lengkap || '';
+  const nickEl = document.getElementById('akun-panggilan');
+  if (nickEl) {
+    const savedNick = typeof getSavedNickname === 'function' ? getSavedNickname(u.user_id_4digit) : '';
+    nickEl.value = savedNick || u.nama_panggilan || '';
+  }
   document.getElementById('akun-nip').value = u.nip || '';
   document.getElementById('akun-jabatan').value = u.jabatan || '';
   document.getElementById('akun-unit').value = u.unit_kerja || '';
