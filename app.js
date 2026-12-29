@@ -2,7 +2,45 @@ const API_BASE_URL = 'https://script.google.com/macros/s/AKfycbx4ySx1aNHhMx05lqg
 const STORAGE_KEY_UID = 'sicuaca_okut_uid';
 const STORAGE_KEY_DATA = 'sicuaca_okut_data_v2';
 const STORAGE_KEY_USER = 'sicuaca_okut_user_v2';
+const STORAGE_KEY_THEME = 'sicuaca_theme';
 const LOCAL_CACHE_MAX_AGE_MS = 15 * 60 * 1000;
+
+function getSavedTheme() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY_THEME);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch (err) {
+    return 'light';
+  }
+  return 'light';
+}
+
+function updateThemeToggleButton(theme) {
+  const btn = document.getElementById('btn-theme-toggle');
+  const icon = document.getElementById('theme-toggle-icon');
+  if (icon) {
+    icon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+  if (btn) {
+    const label = theme === 'dark' ? 'Beralih ke Light Glass' : 'Beralih ke Dark Glass';
+    btn.setAttribute('title', label);
+    btn.setAttribute('aria-label', label);
+  }
+}
+
+function applyTheme(theme) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', normalized);
+  try {
+    localStorage.setItem(STORAGE_KEY_THEME, normalized);
+  } catch (err) {}
+  updateThemeToggleButton(normalized);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+}
 
 window.AppState = {
   apiUrl: API_BASE_URL,
@@ -786,6 +824,10 @@ async function syncBmkgNow() {
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
+  applyTheme(getSavedTheme());
+  const themeBtn = document.getElementById('btn-theme-toggle');
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
   const syncBtn = document.getElementById('btn-sync-bmkg');
   if (syncBtn) syncBtn.addEventListener('click', syncBmkgNow);
 

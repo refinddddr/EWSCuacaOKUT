@@ -13,13 +13,13 @@ function initAkunModule() {
   container.innerHTML =
     '<div class="row g-3">' +
       '<div class="col-12 col-lg-7">' +
-        '<div class="panel-card p-4">' +
+        '<div class="panel-card p-3 p-sm-4">' +
           '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
-            '<div>' +
+            '<div class="min-w-0">' +
               '<h2 class="h6 fw-extrabold mb-0"><i class="bi bi-person-badge text-primary me-1"></i>Identitas Pelapor &amp; Profil</h2>' +
               '<div class="small text-muted">Digunakan otomatis pada blok TTD laporan .docx dan footer infografis PNG.</div>' +
             '</div>' +
-            '<div class="text-end">' +
+            '<div class="text-start text-sm-end">' +
               '<div class="small text-muted mb-1">Kode Akses 4 Digit</div>' +
               '<div class="code-readonly-pill">' +
                 '<span id="akun-code-display">----</span>' +
@@ -61,7 +61,7 @@ function initAkunModule() {
       '</div>' +
 
       '<div class="col-12 col-lg-5">' +
-        '<div class="panel-card p-4">' +
+        '<div class="panel-card p-3 p-sm-4">' +
           '<h2 class="h6 fw-extrabold mb-1"><i class="bi bi-pen text-primary me-1"></i>Tanda Tangan Digital (PNG)</h2>' +
           '<div class="small text-muted mb-3">Disimpan privat di Google Drive &amp; dikirim via Base64. Format PNG transparan, maks. 2 MB.</div>' +
           '<div id="akun-ttd-preview" class="ttd-preview-box mb-3">' +
@@ -77,9 +77,9 @@ function initAkunModule() {
       '</div>' +
     '</div>' +
 
-    '<div id="admin-users-panel" class="panel-card p-4 mt-3 d-none">' +
+    '<div id="admin-users-panel" class="panel-card p-3 p-sm-4 mt-3 d-none">' +
       '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">' +
-        '<div>' +
+        '<div class="min-w-0">' +
           '<h2 class="h6 fw-extrabold mb-0"><i class="bi bi-shield-lock-fill text-danger me-1"></i>Kelola Semua Akun (Admin)</h2>' +
           '<div class="small text-muted">Panel khusus Admin 2121 untuk melihat, menambah, mengubah, dan menghapus akun terdaftar.</div>' +
         '</div>' +
@@ -88,7 +88,7 @@ function initAkunModule() {
           '<button id="btn-admin-add-user" type="button" class="btn btn-primary btn-sm rounded-pill fw-bold px-3"><i class="bi bi-person-plus-fill me-1"></i>Tambah Akun</button>' +
         '</div>' +
       '</div>' +
-      '<div class="table-responsive">' +
+      '<div class="table-responsive admin-table-scroll">' +
         '<table class="table table-sm table-hover table-ews mb-0">' +
           '<thead>' +
             '<tr>' +
