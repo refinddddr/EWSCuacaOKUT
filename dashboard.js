@@ -59,6 +59,7 @@ const DashboardState = {
   activeHourlyDesa: '',
   clickedHourlyVillage: null,
   filterEventsBound: false,
+  mapLocked: false,
   rows: [],
   mapSourceRows: [],
   visibleVillageMarkers: [],
@@ -221,8 +222,35 @@ function initDashboardMap_() {
   DashboardState.layerSiaga = L.layerGroup().addTo(map);
   DashboardState.gpsLayer = L.layerGroup().addTo(map);
 
+  DashboardState.mapLocked = Boolean(window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
   addBasemapSwitcherControl_(map);
+  applyMapLockState_();
   loadBatasWilayahLayer_();
+}
+
+function applyMapLockState_() {
+  const map = DashboardState.map;
+  if (!map) return;
+  const locked = Boolean(DashboardState.mapLocked);
+  if (locked) {
+    if (map.dragging) map.dragging.disable();
+    if (map.touchZoom) map.touchZoom.disable();
+    if (map.scrollWheelZoom) map.scrollWheelZoom.disable();
+    if (map.doubleClickZoom) map.doubleClickZoom.disable();
+  } else {
+    if (map.dragging) map.dragging.enable();
+    if (map.touchZoom) map.touchZoom.enable();
+    if (map.scrollWheelZoom) map.scrollWheelZoom.enable();
+    if (map.doubleClickZoom) map.doubleClickZoom.enable();
+  }
+  const btn = document.getElementById('btn-map-lock-toggle');
+  if (btn) {
+    btn.classList.toggle('is-locked', locked);
+    btn.setAttribute('aria-pressed', locked ? 'true' : 'false');
+    btn.innerHTML = locked
+      ? '<i class="bi bi-lock-fill"></i><span>Peta Terkunci</span>'
+      : '<i class="bi bi-unlock-fill text-primary"></i><span>Geser Peta</span>';
+  }
 }
 
 function getBatasStyle_(feature) {
@@ -285,10 +313,19 @@ function addBasemapSwitcherControl_(map) {
               (active ? '<i class="bi bi-check2"></i>' : '') +
             '</button>';
           }).join('') +
-        '</div>';
+        '</div>' +
+        '<button type="button" id="btn-map-lock-toggle" class="map-lock-btn" aria-pressed="false" aria-label="Kunci atau buka geser peta"></button>';
 
       L.DomEvent.disableClickPropagation(wrap);
       L.DomEvent.disableScrollPropagation(wrap);
+
+      const lockBtn = wrap.querySelector('#btn-map-lock-toggle');
+      if (lockBtn) {
+        lockBtn.addEventListener('click', function () {
+          DashboardState.mapLocked = !DashboardState.mapLocked;
+          applyMapLockState_();
+        });
+      }
 
       const toggleBtn = wrap.querySelector('#btn-basemap-toggle');
       const menuEl = wrap.querySelector('#basemap-menu');

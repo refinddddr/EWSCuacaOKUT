@@ -3,6 +3,7 @@ const LaporanState = {
   bulananSummary: null,
   slides: [],
   activeSegment: 'harian',
+  selectedDate: '',
   revealObserver: null
 };
 
@@ -42,6 +43,18 @@ function initLaporanModule() {
         '</div>' +
 
         '<div id="lap-harian-content">' +
+          '<div class="panel-card p-3 mb-3">' +
+            '<div class="row g-2 align-items-center">' +
+              '<div class="col-12 col-sm-5">' +
+                '<div class="fw-semibold small"><i class="bi bi-calendar-event text-primary me-1"></i>Tanggal Laporan Harian</div>' +
+                '<div id="lap-h-date-hint" class="small text-muted">Menampilkan 1 tanggal spesifik agar sinkron</div>' +
+              '</div>' +
+              '<div class="col-12 col-sm-7">' +
+                '<select id="lap-h-tanggal" data-picker="1" data-picker-title="Pilih Tanggal Laporan" class="form-select form-select-sm rounded-3"></select>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
           '<div class="row g-2 g-sm-3 mb-3">' +
             '<div class="col-6 col-lg-3">' +
               '<div class="aw-widget aw-total">' +
@@ -346,6 +359,83 @@ function downloadLaporanHarianCsv_(rows) {
   showToast('Excel / CSV (;) berhasil diunduh (' + rows.length + ' baris).', 'success');
 }
 
+function getUniqueSortedDates_(rows) {
+  const seen = {};
+  (rows || []).forEach(function (r) {
+    const t = String(r.tanggal || '').trim();
+    if (t) seen[t] = true;
+  });
+  return Object.keys(seen).sort();
+}
+
+function formatShortDateId_(isoDate) {
+  const m = String(isoDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(isoDate || '-');
+  return Number(m[3]) + ' ' + getNamaBulan(Number(m[2]));
+}
+
+function formatDateRangeLabel_(rows) {
+  const dates = getUniqueSortedDates_(rows);
+  if (dates.length === 0) return formatTanggalIndo(getTodayIsoWib());
+  if (dates.length === 1) return formatTanggalIndo(dates[0]);
+
+  let isConsecutive = true;
+  for (let i = 1; i < dates.length; i++) {
+    const prev = new Date(dates[i - 1] + 'T00:00:00');
+    const curr = new Date(dates[i] + 'T00:00:00');
+    const diffDays = Math.round((curr.getTime() - prev.getTime()) / 86400000);
+    if (diffDays !== 1) {
+      isConsecutive = false;
+      break;
+    }
+  }
+
+  const firstParts = dates[0].match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const lastParts = dates[dates.length - 1].match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isConsecutive && firstParts && lastParts) {
+    if (firstParts[1] === lastParts[1] && firstParts[2] === lastParts[2]) {
+      return Number(firstParts[3]) + '–' + Number(lastParts[3]) + ' ' + getNamaBulanPanjang(Number(firstParts[2])) + ' ' + firstParts[1];
+    }
+    if (firstParts[1] === lastParts[1]) {
+      return formatShortDateId_(dates[0]) + '–' + formatShortDateId_(dates[dates.length - 1]) + ' ' + firstParts[1];
+    }
+    return formatTanggalIndo(dates[0]) + '–' + formatTanggalIndo(dates[dates.length - 1]);
+  }
+
+  const allSameYear = firstParts && lastParts && firstParts[1] === lastParts[1];
+  if (allSameYear) {
+    return dates.map(formatShortDateId_).join(', ') + ' ' + firstParts[1];
+  }
+  return dates.map(formatShortDateId_).join(', ');
+}
+
+function isMultiDateMode_(rows) {
+  return LaporanState.selectedDate === 'all' && getUniqueSortedDates_(rows).length > 1;
+}
+
+function getLaporanFilteredRows_() {
+  const allSelected = Array.from(window.AppState.selectedMap.values());
+  if (allSelected.length === 0) return [];
+  const dates = getUniqueSortedDates_(allSelected);
+  if (!LaporanState.selectedDate || (LaporanState.selectedDate !== 'all' && dates.indexOf(LaporanState.selectedDate) === -1)) {
+    const dashDate = (typeof DashboardState !== 'undefined' && DashboardState.filters && DashboardState.filters.tanggal)
+      ? DashboardState.filters.tanggal
+      : '';
+    const today = getTodayIsoWib();
+    if (dashDate && dates.indexOf(dashDate) !== -1) {
+      LaporanState.selectedDate = dashDate;
+    } else if (dates.indexOf(today) !== -1) {
+      LaporanState.selectedDate = today;
+    } else {
+      LaporanState.selectedDate = dates[0] || '';
+    }
+  }
+  if (LaporanState.selectedDate === 'all') return allSelected;
+  return allSelected.filter(function (r) {
+    return String(r.tanggal || '').trim() === LaporanState.selectedDate;
+  });
+}
+
 function getWaUpdateTimeWib_() {
   const ts = String(window.AppState.lastUpdated || '').trim();
   const m = ts.match(/(\d{2}:\d{2})/);
@@ -354,14 +444,20 @@ function getWaUpdateTimeWib_() {
   return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 }
 
-function getTopPriorityKecamatanList_(rows, maxItems) {
+function getTopPriorityKecamatanList_(rows, maxItems, includeDates) {
   const map = {};
   (rows || []).forEach(function (r) {
     const k = resolveKecName(r.kecamatan, r.kode_adm4) || 'Tidak Diketahui';
-    if (!map[k]) map[k] = { kecamatan: k, siaga: 0, waspada: 0, normal: 0 };
-    if (r.status_cuaca === 'Siaga/Ekstrem') map[k].siaga++;
-    else if (r.status_cuaca === 'Waspada Hujan') map[k].waspada++;
-    else map[k].normal++;
+    if (!map[k]) map[k] = { kecamatan: k, siaga: 0, waspada: 0, normal: 0, dates: {} };
+    if (r.status_cuaca === 'Siaga/Ekstrem') {
+      map[k].siaga++;
+      if (r.tanggal) map[k].dates[r.tanggal] = true;
+    } else if (r.status_cuaca === 'Waspada Hujan') {
+      map[k].waspada++;
+      if (r.tanggal) map[k].dates[r.tanggal] = true;
+    } else {
+      map[k].normal++;
+    }
   });
   const sorted = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
     if (b.siaga !== a.siaga) return b.siaga - a.siaga;
@@ -371,8 +467,12 @@ function getTopPriorityKecamatanList_(rows, maxItems) {
   const impacted = sorted.filter(function (x) { return x.siaga > 0 || x.waspada > 0; });
   const list = (impacted.length > 0 ? impacted : sorted).slice(0, maxItems || 5);
   return list.map(function (x) {
-    if (x.siaga > 0) return '• Kec. ' + x.kecamatan + ' (Siaga/Ekstrem: ' + x.siaga + (x.waspada > 0 ? ', Waspada: ' + x.waspada : '') + ')';
-    if (x.waspada > 0) return '• Kec. ' + x.kecamatan + ' (Waspada: ' + x.waspada + ')';
+    const dateList = Object.keys(x.dates).sort();
+    const dateSuffix = (includeDates && dateList.length > 0)
+      ? (' [' + dateList.map(formatShortDateId_).join(', ') + ']')
+      : '';
+    if (x.siaga > 0) return '• Kec. ' + x.kecamatan + ' (Siaga/Ekstrem: ' + x.siaga + (x.waspada > 0 ? ', Waspada: ' + x.waspada : '') + ')' + dateSuffix;
+    if (x.waspada > 0) return '• Kec. ' + x.kecamatan + ' (Waspada: ' + x.waspada + ')' + dateSuffix;
     return '• Kec. ' + x.kecamatan + ' (Normal)';
   });
 }
@@ -389,10 +489,10 @@ function buildWaSuggestionBlock_(summary) {
 
 function buildWaShareText_(rows) {
   const summary = summarizeLocalRows(rows);
-  const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
-  const tglIndo = formatTanggalIndo(tglIso);
+  const multiDate = isMultiDateMode_(rows);
+  const tglLabel = formatDateRangeLabel_(rows);
   const jamUpdate = getWaUpdateTimeWib_();
-  const priorityLines = getTopPriorityKecamatanList_(rows, 5);
+  const priorityLines = getTopPriorityKecamatanList_(rows, 5, multiDate);
   const userNote = document.getElementById('lap-h-ringkasan')
     ? document.getElementById('lap-h-ringkasan').value.trim()
     : '';
@@ -401,7 +501,7 @@ function buildWaShareText_(rows) {
     '*LAPORAN SISTEM PERINGATAN DINI CUACA*',
     '*BPBD Kabupaten OKU Timur*',
     '',
-    'Tanggal: ' + tglIndo,
+    'Tanggal: ' + tglLabel,
     'Sumber Data: API BMKG (Update ' + jamUpdate + ' WIB)',
     '',
     'Ringkasan Status Wilayah:',
@@ -437,7 +537,7 @@ function dataUrlToFile_(dataUrl, fileName) {
 }
 
 async function shareToWhatsApp_() {
-  const rows = Array.from(window.AppState.selectedMap.values());
+  const rows = getLaporanFilteredRows_();
   if (rows.length === 0) {
     showToast('Belum ada data cuaca dipilih.', 'warning');
     return;
@@ -483,11 +583,13 @@ async function exportLaporanHarianPdf_(rows) {
   setBusy(true, 'Menyiapkan pratinjau PDF A4...');
   try {
     const u = window.AppState.user || {};
+    const multiDate = isMultiDateMode_(rows);
+    const tglLabel = formatDateRangeLabel_(rows);
     const tglIso = rows[0] && rows[0].tanggal ? rows[0].tanggal : getTodayIsoWib();
     const tglIndo = formatTanggalIndo(tglIso);
-    const perihal = (document.getElementById('lap-h-perihal') && document.getElementById('lap-h-perihal').value.trim()) || ('Laporan Prakiraan & Peringatan Dini Cuaca Harian Tanggal ' + tglIndo);
+    const perihal = (document.getElementById('lap-h-perihal') && document.getElementById('lap-h-perihal').value.trim()) || ('Laporan Prakiraan & Peringatan Dini Cuaca Harian Tanggal ' + tglLabel);
     const summary = summarizeLocalRows(rows);
-    const ringkasan = (document.getElementById('lap-h-ringkasan') && document.getElementById('lap-h-ringkasan').value.trim()) || ('Berdasarkan data prakiraan cuaca BMKG tanggal ' + tglIndo + ', terdapat ' + summary.total + ' data terpilih di ' + summary.kec_count + ' kecamatan dengan rincian Normal: ' + summary.normal + ', Waspada Hujan: ' + summary.waspada + ', dan Siaga/Ekstrem: ' + summary.siaga + '.');
+    const ringkasan = (document.getElementById('lap-h-ringkasan') && document.getElementById('lap-h-ringkasan').value.trim()) || ('Berdasarkan data prakiraan cuaca BMKG tanggal ' + tglLabel + ', terdapat ' + summary.total + ' data terpilih di ' + summary.kec_count + ' kecamatan dengan rincian Normal: ' + summary.normal + ', Waspada Hujan: ' + summary.waspada + ', dan Siaga/Ekstrem: ' + summary.siaga + '.');
 
     const coordMap = window.AppState.coordMap || {};
     const markerByAdm4 = {};
@@ -547,7 +649,7 @@ async function exportLaporanHarianPdf_(rows) {
       if (isAman) {
         blocksHtml += '<div class="slot-aman-box">AMAN</div>';
       } else {
-        blocksHtml += '<table class="data"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa / Kelurahan</th><th>Jam</th><th>Cuaca &amp; Hujan</th><th>T/RH/Angin</th><th>Status</th></tr></thead><tbody>';
+        blocksHtml += '<table class="data"><thead><tr><th>No</th><th>Kecamatan</th><th>Desa / Kelurahan</th>' + (multiDate ? '<th>Tgl</th>' : '') + '<th>Jam</th><th>Cuaca &amp; Hujan</th><th>T/RH/Angin</th><th>Status</th></tr></thead><tbody>';
         alertRows.forEach(function (r, idx) {
           const kec = resolveKecName(r.kecamatan, r.kode_adm4);
           const durStr = Number(r.durasi_hujan_jam) > 0 ? (' · ' + r.durasi_hujan_jam + 'j (' + (r.rentang_hujan || '-') + ')') : '';
@@ -559,6 +661,7 @@ async function exportLaporanHarianPdf_(rows) {
               '<td>' + (idx + 1) + '</td>' +
               '<td>' + escapeHtml(kec) + '</td>' +
               '<td>' + escapeHtml(r.desa_kelurahan) + '</td>' +
+              (multiDate ? '<td style="white-space:nowrap;">' + escapeHtml(formatShortDateId_(r.tanggal)) + '</td>' : '') +
               '<td>' + escapeHtml(r.jam_bmkg) + '</td>' +
               '<td>' + escapeHtml((r.cuaca_nama || '-') + durStr) + '</td>' +
               '<td>' + escapeHtml(r.suhu_c) + '°/' + escapeHtml(r.rh_persen) + '%/' + escapeHtml(r.angin_kmj) + '</td>' +
@@ -616,7 +719,7 @@ async function exportLaporanHarianPdf_(rows) {
         '</div>' +
         '<table class="meta">' +
           '<tr><td><strong>Perihal</strong></td><td>: ' + escapeHtml(perihal) + '</td></tr>' +
-          '<tr><td><strong>Tanggal</strong></td><td>: ' + escapeHtml(tglIndo) + '</td></tr>' +
+          '<tr><td><strong>Tanggal</strong></td><td>: ' + escapeHtml(tglLabel) + '</td></tr>' +
         '</table>' +
         '<p style="margin:6px 0 8px;">' + escapeHtml(ringkasan) + '</p>' +
         '<div class="kpi">' +
@@ -677,8 +780,23 @@ function bindLaporanEvents_() {
     });
   }
 
+  const dateSelect = document.getElementById('lap-h-tanggal');
+  if (dateSelect) {
+    dateSelect.addEventListener('change', function () {
+      LaporanState.selectedDate = dateSelect.value;
+      LaporanState.slides = [];
+      const actionsWrap = document.getElementById('lap-story-actions');
+      if (actionsWrap) actionsWrap.classList.add('d-none');
+      const slidesWrap = document.getElementById('lap-slides-container');
+      if (slidesWrap) {
+        slidesWrap.innerHTML = '<div class="small text-muted text-center py-4">Tekan <strong>Generate Story WA (PNG)</strong> untuk membuat slide infografis sesuai tanggal terpilih.</div>';
+      }
+      refreshLaporanSelectionView();
+    });
+  }
+
   document.getElementById('btn-export-h-doc').addEventListener('click', async function () {
-    const rows = Array.from(window.AppState.selectedMap.values());
+    const rows = getLaporanFilteredRows_();
     if (rows.length === 0) return;
     try {
       const res = await apiRequest('export_harian_doc', {
@@ -698,17 +816,17 @@ function bindLaporanEvents_() {
   });
 
   document.getElementById('btn-export-h-pdf').addEventListener('click', function () {
-    const rows = Array.from(window.AppState.selectedMap.values());
+    const rows = getLaporanFilteredRows_();
     exportLaporanHarianPdf_(rows);
   });
 
   document.getElementById('btn-export-h-xlsx').addEventListener('click', function () {
-    const rows = Array.from(window.AppState.selectedMap.values());
+    const rows = getLaporanFilteredRows_();
     downloadLaporanHarianCsv_(rows);
   });
 
   document.getElementById('btn-save-rekap').addEventListener('click', async function () {
-    const rows = Array.from(window.AppState.selectedMap.values());
+    const rows = getLaporanFilteredRows_();
     if (rows.length === 0) return;
     try {
       const res = await apiRequest('save_rekap', { rows: rows }, {
@@ -832,18 +950,40 @@ function refreshLaporanSelectionView() {
     syncAllGlassSelectTriggers(document.getElementById('tab-laporan'));
   }
 
-  const rows = Array.from(window.AppState.selectedMap.values());
+  const allSelected = Array.from(window.AppState.selectedMap.values());
   const emptyEl = document.getElementById('lap-harian-empty');
   const contentEl = document.getElementById('lap-harian-content');
   if (!emptyEl || !contentEl) return;
 
-  if (rows.length === 0) {
+  if (allSelected.length === 0) {
     emptyEl.classList.remove('d-none');
     contentEl.classList.add('d-none');
     return;
   }
   emptyEl.classList.add('d-none');
   contentEl.classList.remove('d-none');
+
+  const dates = getUniqueSortedDates_(allSelected);
+  const dateEl = document.getElementById('lap-h-tanggal');
+  const rows = getLaporanFilteredRows_();
+  if (dateEl) {
+    let optsHtml = '';
+    dates.forEach(function (d) {
+      optsHtml += '<option value="' + escapeHtml(d) + '">' + escapeHtml(formatTanggalIndo(d)) + '</option>';
+    });
+    if (dates.length > 1) {
+      optsHtml += '<option value="all">Semua Tanggal (' + dates.length + ' hari)</option>';
+    }
+    dateEl.innerHTML = optsHtml;
+    dateEl.value = LaporanState.selectedDate;
+    if (typeof syncGlassSelectTrigger === 'function') syncGlassSelectTrigger(dateEl);
+  }
+  const hintEl = document.getElementById('lap-h-date-hint');
+  if (hintEl) {
+    hintEl.textContent = isMultiDateMode_(rows)
+      ? ('Mode multi-tanggal: ' + formatDateRangeLabel_(rows))
+      : ('Data sinkron untuk ' + formatTanggalIndo(LaporanState.selectedDate));
+  }
 
   let normal = 0;
   let waspada = 0;
@@ -1089,7 +1229,19 @@ function truncateText_(ctx, text, maxWidth) {
   return out + '…';
 }
 
-function getSlotTableCols_() {
+function getSlotTableCols_(hasDateCol) {
+  if (hasDateCol) {
+    return [
+      { label: 'No', width: 38 },
+      { label: 'Kecamatan', width: 176 },
+      { label: 'Desa / Kelurahan', width: 192 },
+      { label: 'Tgl', width: 64 },
+      { label: 'Jam', width: 64 },
+      { label: 'Cuaca & Hujan', width: 248 },
+      { label: 'T/RH/Angin', width: 108 },
+      { label: 'Status', width: 102 }
+    ];
+  }
   return [
     { label: 'No', width: 44 },
     { label: 'Kecamatan', width: 196 },
@@ -1101,7 +1253,7 @@ function getSlotTableCols_() {
   ];
 }
 
-function buildStoryBlocks_(sortedRows, summary) {
+function buildStoryBlocks_(sortedRows, summary, hasDateCol) {
   const slotOrder = [
     { key: 'Pagi', label: 'PAGI (06:00–11:59 WIB)' },
     { key: 'Siang', label: 'SIANG (12:00–15:59 WIB)' },
@@ -1118,6 +1270,7 @@ function buildStoryBlocks_(sortedRows, summary) {
       const ra = rank[a.status_cuaca] != null ? rank[a.status_cuaca] : 3;
       const rb = rank[b.status_cuaca] != null ? rank[b.status_cuaca] : 3;
       if (ra !== rb) return ra - rb;
+      if (hasDateCol && a.tanggal !== b.tanggal) return String(a.tanggal || '').localeCompare(String(b.tanggal || ''));
       const ka = resolveKecName(a.kecamatan, a.kode_adm4);
       const kb = resolveKecName(b.kecamatan, b.kode_adm4);
       if (ka !== kb) return ka.localeCompare(kb);
@@ -1146,6 +1299,7 @@ function buildStoryBlocks_(sortedRows, summary) {
         type: 'table_header',
         slotKey: slotInfo.key,
         slotLabel: slotInfo.label,
+        hasDateCol: hasDateCol,
         h: 36
       });
       alertRows.forEach(function (r, idx) {
@@ -1153,6 +1307,7 @@ function buildStoryBlocks_(sortedRows, summary) {
           type: 'table_row',
           slotKey: slotInfo.key,
           slotLabel: slotInfo.label,
+          hasDateCol: hasDateCol,
           row: r,
           rowNo: idx + 1,
           isAlt: idx % 2 === 1,
@@ -1207,7 +1362,7 @@ function packBlocksIntoSlides_(blocks, firstStartY, nextStartY, maxBottomY) {
       pushNewSlide();
       if (b.type === 'table_row') {
         const contHeader = { type: 'slot_header', slotKey: b.slotKey, label: b.slotLabel + ' (Lanjutan)', count: -1, h: 40 };
-        const tHeader = { type: 'table_header', slotKey: b.slotKey, slotLabel: b.slotLabel, h: 36 };
+        const tHeader = { type: 'table_header', slotKey: b.slotKey, slotLabel: b.slotLabel, hasDateCol: b.hasDateCol, h: 36 };
         current.items.push({ block: contHeader, y: current.y });
         current.y += contHeader.h;
         current.items.push({ block: tHeader, y: current.y });
@@ -1228,7 +1383,7 @@ function packBlocksIntoSlides_(blocks, firstStartY, nextStartY, maxBottomY) {
 function renderBlockOnCanvas_(ctx, block, y, W) {
   const x = 44;
   const w = W - 88;
-  const cols = getSlotTableCols_();
+  const cols = getSlotTableCols_(Boolean(block.hasDateCol));
 
   if (block.type === 'slot_header') {
     const isAman = block.count === 0;
@@ -1284,35 +1439,43 @@ function renderBlockOnCanvas_(ctx, block, y, W) {
     const midY = y + block.h / 2 + 5;
     let cx = x + 10;
 
+    let colIdx = 0;
     ctx.fillStyle = '#475569';
     ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(String(block.rowNo), cx, midY);
-    cx += cols[0].width;
+    cx += cols[colIdx++].width;
 
     ctx.fillStyle = '#0f172a';
     ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(truncateText_(ctx, kecName, cols[1].width - 10), cx, midY);
-    cx += cols[1].width;
+    ctx.fillText(truncateText_(ctx, kecName, cols[colIdx].width - 10), cx, midY);
+    cx += cols[colIdx++].width;
 
     ctx.fillStyle = '#1e293b';
     ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(truncateText_(ctx, r.desa_kelurahan, cols[2].width - 10), cx, midY);
-    cx += cols[2].width;
+    ctx.fillText(truncateText_(ctx, r.desa_kelurahan, cols[colIdx].width - 10), cx, midY);
+    cx += cols[colIdx++].width;
+
+    if (block.hasDateCol) {
+      ctx.fillStyle = '#0284c7';
+      ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(formatShortDateId_(r.tanggal), cx, midY);
+      cx += cols[colIdx++].width;
+    }
 
     ctx.fillStyle = '#334155';
     ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(String(r.jam_bmkg || '-'), cx, midY);
-    cx += cols[3].width;
+    cx += cols[colIdx++].width;
 
     ctx.fillStyle = '#0f172a';
     ctx.font = '500 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(truncateText_(ctx, (r.cuaca_nama || '-') + durStr, cols[4].width - 10), cx, midY);
-    cx += cols[4].width;
+    ctx.fillText(truncateText_(ctx, (r.cuaca_nama || '-') + durStr, cols[colIdx].width - 10), cx, midY);
+    cx += cols[colIdx++].width;
 
     ctx.fillStyle = '#475569';
     ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(r.suhu_c + '°/' + r.rh_persen + '%/' + r.angin_kmj, cx, midY);
-    cx += cols[5].width;
+    cx += cols[colIdx++].width;
 
     const isSiaga = r.status_cuaca === 'Siaga/Ekstrem';
     const pillBg = isSiaga ? '#fee2e2' : '#fef3c7';
@@ -1344,7 +1507,7 @@ function renderBlockOnCanvas_(ctx, block, y, W) {
 }
 
 async function generateStoryWaSlides_() {
-  const rows = Array.from(window.AppState.selectedMap.values());
+  const rows = getLaporanFilteredRows_();
   if (rows.length === 0) {
     showToast('Pilih minimal satu baris data dari Tab Tabel Laporan.', 'warning');
     return;
@@ -1356,7 +1519,8 @@ async function generateStoryWaSlides_() {
 
   try {
     const summary = summarizeLocalRows(rows);
-    const tanggalStr = rows[0] ? formatTanggalIndo(rows[0].tanggal) : formatTanggalIndo(getTodayIsoWib());
+    const multiDate = isMultiDateMode_(rows);
+    const tanggalStr = formatDateRangeLabel_(rows);
 
     const coordMap = window.AppState.coordMap || {};
     const markerByAdm4 = {};
@@ -1392,7 +1556,7 @@ async function generateStoryWaSlides_() {
     const nextStartY = 128;
     const maxBottomY = H - 64;
 
-    const blocks = buildStoryBlocks_(rows, summary);
+    const blocks = buildStoryBlocks_(rows, summary, multiDate);
     const packedSlides = packBlocksIntoSlides_(blocks, firstStartY, nextStartY, maxBottomY);
     const totalSlides = packedSlides.length;
     const slides = [];
