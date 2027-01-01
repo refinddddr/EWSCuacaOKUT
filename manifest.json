@@ -1,0 +1,26 @@
+{
+  "name": "EWS OKU Timur - BPBD",
+  "short_name": "EWS OKUT",
+  "description": "Sistem Informasi Peringatan Dini Cuaca Kabupaten Ogan Komering Ulu Timur",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e0f2fe",
+  "theme_color": "#0284c7",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1147,8 +1147,67 @@ async function syncBmkgNow() {
   }
 }
 
+let deferredInstallPrompt_ = null;
+
+function isEditableTarget_(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+}
+
+function initCopyProtection_() {
+  document.addEventListener('contextmenu', function (e) {
+    if (!isEditableTarget_(e.target)) {
+      e.preventDefault();
+    }
+  });
+  ['copy', 'cut'].forEach(function (evtName) {
+    document.addEventListener(evtName, function (e) {
+      if (!isEditableTarget_(e.target)) {
+        e.preventDefault();
+      }
+    });
+  });
+}
+
+function initPwaSupport_() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { return; });
+    });
+  }
+
+  const installItem = document.getElementById('nav-install-app-item');
+  const installBtn = document.getElementById('btn-install-app');
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstallPrompt_ = e;
+    if (installItem) installItem.classList.remove('d-none');
+  });
+
+  window.addEventListener('appinstalled', function () {
+    deferredInstallPrompt_ = null;
+    if (installItem) installItem.classList.add('d-none');
+    showToast('Aplikasi EWS OKU Timur berhasil dipasang.', 'success');
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async function () {
+      if (!deferredInstallPrompt_) return;
+      deferredInstallPrompt_.prompt();
+      try {
+        await deferredInstallPrompt_.userChoice;
+      } catch (err) {}
+      deferredInstallPrompt_ = null;
+      if (installItem) installItem.classList.add('d-none');
+    });
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async function () {
   applyTheme(getSavedTheme());
+  initCopyProtection_();
+  initPwaSupport_();
   initInteractiveEffects(document);
   syncHeaderOffset();
   window.addEventListener('load', syncHeaderOffset, { passive: true });
